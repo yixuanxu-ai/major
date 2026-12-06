@@ -157,7 +157,7 @@ function userTurn(text) {
 }
 function botTurn(text, meta, isLast) {
   const { t, m } = turnEl("bot");
-  const body = el("div", "body"); body.replaceChildren(renderReply(text || "", null, (body._st = {})));
+  const body = el("div", "body"); body.replaceChildren(renderReply(text || "", null, (body._st = { secs: meta && meta.think })));
   const mt = el("div", "meta");
   m.append(body, mt);
   fillMeta(mt, text, meta, isLast, t);
@@ -254,6 +254,7 @@ async function send(raw) {
 
   if (acc && !errMsg) {
     const m = { ...(stats || { stopped: true }) };
+    if (body._st && body._st.secs !== undefined) m.think = Math.round(body._st.secs * 10) / 10;
     chat.turns.push({ u: text, a: acc, meta: m }); chat.updated = Date.now();
     fillMeta(meta, acc, m, true, bot.t); bot.t.classList.add("last");
     if (stats?.ms) $("speed").textContent = `${Math.round(stats.tokens * 1000 / stats.ms)} tok/s`;
@@ -307,7 +308,7 @@ $("clearAll").addEventListener("click", async () => {
 
 /* ───────── account: sign in, sync ───────── */
 const toDoc = (c) => ({ id: c.id, title: c.title, model: MODEL, created: c.created || c.updated, updated: c.updated,
-  turns: c.turns.map((t) => ({ u: t.u, a: t.a, meta: { tokens: t.meta?.tokens, ms: t.meta?.ms } })) });
+  turns: c.turns.map((t) => ({ u: t.u, a: t.a, meta: { tokens: t.meta?.tokens, ms: t.meta?.ms, think: t.meta?.think } })) });
 function pushChat(c) {
   if (!ui.user || !c || !c.turns.length) return;
   api.putChat(toDoc(c)).catch((e) => { if (e.status === 409 || e.status === 413) toast(e.message); });

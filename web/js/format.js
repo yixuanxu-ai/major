@@ -31,16 +31,22 @@ export function splitReply(text) {
   return { think: m[1].trim(), answer: (m[2] || "").trim(), hasAnswer: m[2] !== undefined };
 }
 
-// st = per-message state {userOpen}: the thinking block is open while the model is still thinking, folds once the answer starts, and a click overrides both.
+const fmtSecs = (s) => (s < 10 ? `${(Math.round(s * 10) / 10).toFixed(1)}s` : `${Math.round(s)}s`);
+
+// st = per-message state {t0, secs, userOpen}. The header reads "Thinking…" while the model works and "Thought for 1.2s" afterwards (secs is saved with the message).
+// The block is open while thinking, folds once the answer starts, and a click overrides both.
 export function renderReply(text, caret, st = {}) {
   const sp = splitReply(text);
   const box = document.createDocumentFragment();
   if (!sp) { const d = document.createElement("div"); d.innerHTML = format(text); box.append(...d.childNodes); return box; }
-  const open = st.userOpen !== undefined ? st.userOpen : !sp.hasAnswer && !!caret;
-  const r = document.createElement("div"); r.className = "reason" + (open ? " open" : "");
+  const thinking = !sp.hasAnswer && !!caret;
+  if (st.t0 === undefined && caret) st.t0 = performance.now();                               // first time we see the model start thinking
+  if (!thinking && st.secs === undefined && st.t0 !== undefined) st.secs = (performance.now() - st.t0) / 1000;   // the answer began (or the reply ended)
+  const open = st.userOpen !== undefined ? st.userOpen : thinking;
+  const r = document.createElement("div"); r.className = "reason" + (open ? " open" : "") + (thinking ? " live" : "");
   const h = document.createElement("button"); h.type = "button"; h.className = "rl"; h.setAttribute("aria-expanded", String(open));
-  h.innerHTML = '<i class="chev" aria-hidden="true"></i><span>Thinking</span><em></em>';
-  h.querySelector("em").textContent = sp.think.replace(/\s+/g, " ").slice(0, 70);
+  h.innerHTML = '<i class="chev" aria-hidden="true"></i><span></span>';
+  h.querySelector("span").textContent = thinking ? "Thinking…" : (st.secs !== undefined ? `Thought for ${fmtSecs(st.secs)}` : "Thought");
   h.addEventListener("click", () => {
     const now = !r.classList.contains("open"); r.classList.toggle("open", now); h.setAttribute("aria-expanded", String(now)); st.userOpen = now;
   });
