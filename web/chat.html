@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en" data-side="open">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- served under /major/ by tailscale (prefix stripped): make relative URLs resolve before anything loads -->
+  <script>if (!location.pathname.endsWith('/')) location.replace(location.pathname + '/' + location.search + location.hash)</script>
+  <title>Chat · Major 1</title>
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Major: a 43M-parameter language model that runs on a microcontroller.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="assets/logo/png/apple-touch-icon.png">
+  <link rel="preload" href="fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/JetBrainsMono.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app" id="app">
+
+  <aside class="side" id="side" aria-label="Conversations">
+    <div class="side-in">
+      <div class="side-top">
+        <!-- the banner: top-left of the chats list -->
+        <a class="brand" href="./" aria-label="Major 1" id="brand"></a>
+        <button class="icon-btn" id="sideClose" aria-label="Close sidebar" title="Close sidebar (Ctrl+B)"></button>
+      </div>
+      <button class="new" id="newChat" type="button">
+        <span class="new-l"><span class="plus" aria-hidden="true"></span>New chat</span>
+        <kbd class="mono">Ctrl K</kbd>
+      </button>
+      <div class="list-head mono"><span>Chats</span><span id="chatCount"></span></div>
+      <nav class="chats" id="chats" aria-label="Chat history"></nav>
+      <footer class="side-foot">
+        <div class="status mono" id="status" title="Engine status"><i></i><span></span></div>
+        <button class="set-row" id="openSettings" type="button" aria-label="Settings"></button>
+      </footer>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <main class="main">
+    <header class="top">
+      <button class="icon-btn" id="sideOpen" aria-label="Open sidebar" title="Open sidebar (Ctrl+B)"></button>
+      <div class="model-sel">
+        <button class="model-btn mono" id="modelBtn" type="button" aria-haspopup="listbox" aria-expanded="false">
+          <span class="k">MODEL</span><span class="v" id="modelName">-</span><span class="chev" aria-hidden="true"></span>
+        </button>
+        <div class="menu" id="modelMenu" role="listbox" hidden></div>
+      </div>
+      <div class="top-r mono" id="speed" aria-live="polite"></div>
+    </header>
+
+    <section class="scroller" id="scroller" tabindex="-1">
+      <div class="thread" id="thread"></div>
+    </section>
+    <button class="jump" id="jump" type="button" aria-label="Jump to latest" hidden></button>
+
+    <footer class="dock">
+      <form class="composer" id="composer" autocomplete="off">
+        <div class="box" id="box">
+          <span class="prompt mono" aria-hidden="true">&rsaquo;</span>
+          <textarea id="input" rows="1" placeholder="Message Major" aria-label="Message" spellcheck="true"></textarea>
+          <button class="send" id="send" type="submit" aria-label="Send" disabled></button>
+        </div>
+        <p class="fine mono">Major 1 is an AI and can make mistakes.</p>
+      </form>
+    </footer>
+  </main>
+</div>
+
+<div class="sheet-back" id="sheetBack" hidden></div>
+<aside class="sheet" id="sheet" aria-label="Settings" aria-hidden="true">
+  <div class="sheet-h"><h2>Settings</h2><button class="icon-btn" id="sheetClose" aria-label="Close settings"></button></div>
+  <div class="field">
+    <div class="field-h"><label for="temp">Temperature</label><output class="mono" id="tempOut"></output></div>
+    <input type="range" id="temp" min="0" max="1" step="0.05">
+    <p class="hint">Lower is steadier and safer for facts. Higher is more varied and more likely to wander.</p>
+  </div>
+  <div class="field">
+    <div class="field-h"><label for="maxNew">Reply length</label><output class="mono" id="maxOut"></output></div>
+    <input type="range" id="maxNew" min="16" max="240" step="8">
+    <p class="hint">Maximum tokens per reply. Each token is about 0.02 s here and about 0.5 s on the real chip.</p>
+  </div>
+  <div class="field">
+    <div class="field-h"><label>Data</label></div>
+    <div class="row-btns">
+      <button class="ghost" id="exportChat" type="button">Export chat</button>
+      <button class="ghost danger" id="clearAll" type="button">Delete all chats</button>
+    </div>
+    <p class="hint">Chats are stored in this browser only.</p>
+  </div>
+  <div class="sheet-f mono" id="about"></div>
+</aside>
+
+<div class="toast mono" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,556 @@
+"""Streaming data preparation and resumable batching for `major`.
+
+Scope (user direction): English only, prose + chat + Q&A. Code, other
+languages and heavy reasoning/maths are filtered out.
+
+Preparation streams each Hugging Face dataset (`streaming=True`, never a full
+download), filters, deduplicates (exact, normalised-text hash, per worker),
+holds out a validation split by content hash, tokenizes, and writes shards:
+
+  {root}/{source}/train/{worker:03d}.bin    uint16 tokens
+  {root}/{source}/train/{worker:03d}.mask   uint8 loss mask (chat sources)
+  {root}/{source}/val/{worker:03d}.bin|.mask
+  {root}/{source}/{worker:03d}.json         counts, filter stats
+
+Text documents are stored as tokens + EOS. Chat examples are rendered in
+ChatML (see tokenizer.py) and stored with a mask that is 1 on assistant reply
+tokens; each chat example also ends with EOS.
+
+Hold-out: a document is validation iff blake2b(normalised text) % 1000 < 3
+(chat: % 100 < 3). The rule is content-based, so duplicates of a validation
+document are also validation and can never leak into training.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from .tokenizer import EOS_ID, Tokenizer
+
+CHAT_MAX_TOKENS = 256
+
+# --------------------------------------------------------------- filters
+
+_CODE_RE = re.compile(
+    r"```|^\s*(def |class |import |from \S+ import |#include|public static|function\s*\(|"
+    r"for\s*\(|while\s*\(|SELECT |<\?php|<div|<script)|console\.log|=>|\);\s*$|\{\s*$|^\s*\}",
+    re.M)
+_MATH_RE = re.compile(r"\\frac|\\sum|\\int|\\begin\{|\$\$|\\\(|\\\[|\\boxed|\\cdot|\\sqrt")
+
+
+def norm_text(t: str) -> str:
+    return re.sub(r"\s+", " ", t.strip().lower())
+
+
+def doc_hash(t: str) -> int:
+    return int.from_bytes(hashlib.blake2b(norm_text(t).encode("utf-8", "ignore"),
+                                          digest_size=8).digest(), "little")
+
+
+_TYPO = set("\u2018\u2019\u201c\u201d\u2013\u2014\u2026\u00a0\u2022\u00e9")
+
+
+def reject_reason(text: str, max_digit_frac=0.10, min_len=20) -> str | None:
+    if not text or len(text) < min_len:
+        return "short"
+    n = len(text)
+    # Typographic quotes/dashes/ellipses are normal in English prose.
+    non_ascii = sum(1 for c in text if ord(c) > 127 and c not in _TYPO)
+    if non_ascii / n > 0.03:
+        return "non_english"           # also catches heavy unicode maths
+    if len(_CODE_RE.findall(text)) >= 2:
+        return "code"
+    if _MATH_RE.search(text):
+        return "math"
+    digits_ops = sum(1 for c in text if c.isdigit() or c in "=+*/^<>|{}[]")
+    if digits_ops / n > max_digit_frac:
+        return "math"
+    return None
+
+
+# --------------------------------------------------------------- sources
+
+@dataclass
+class Source:
+    name: str
+    hf: tuple
+    kind: str                     # "text" or "chat"
+    weight: float = 0.0           # pretraining mixture weight
+    holdout_mod: int = 1000
+    extract: str = "text"         # how to turn a row into text / turns
+    n_shards: int = 1
+    notes: str = ""
+    keep: tuple = ()              # smoltalk: subsets to keep (default SMOLTALK_KEEP)
+
+
+SOURCES = {s.name: s for s in [
+    Source("fineweb_edu", ("HuggingFaceFW/fineweb-edu", "sample-100BT"), "text", 0.52,
+           extract="fineweb", n_shards=140, notes="ODC-By; English, edu score >= 3"),
+    Source("cosmo_web", ("HuggingFaceTB/cosmopedia", "web_samples_v2"), "text", 0.08,
+           n_shards=118, notes="Apache-2.0"),
+    Source("cosmo_stories", ("HuggingFaceTB/cosmopedia", "stories"), "text", 0.06,
+           n_shards=43, notes="Apache-2.0"),
+    Source("cosmo_wikihow", ("HuggingFaceTB/cosmopedia", "wikihow"), "text", 0.04,
+           n_shards=2, notes="Apache-2.0"),
+    Source("cosmo_openstax", ("HuggingFaceTB/cosmopedia", "openstax"), "text", 0.02,
+           n_shards=2, notes="Apache-2.0"),
+    Source("tinystories", ("roneneldan/TinyStories",), "text", 0.08,
+           n_shards=4, notes="CDLA-Sharing-1.0"),
+    Source("simplewiki", ("wikimedia/wikipedia", "20231101.simple"), "text", 0.10,
+           extract="wiki", n_shards=1, notes="CC BY-SA 3.0 / GFDL"),
+    Source("chat_smoltalk", ("HuggingFaceTB/smol-smoltalk",), "chat", 0.06, 100,
+           extract="smoltalk", n_shards=4, notes="Apache-2.0; code/maths/long subsets dropped"),
+    # Conversational subsets only: the rewrite/constraint/summarise subsets
+    # taught the 5M model to treat every message as an editing task (E4).
+    Source("chat_smoltalk_conv", ("HuggingFaceTB/smol-smoltalk",), "chat", 0.0, 100,
+           extract="smoltalk", n_shards=4, notes="Apache-2.0; magpie-ultra-short, "
+           "everyday-conversations, openhermes-50k only",
+           keep=("smol-magpie-ultra-short", "everyday-conversations", "openhermes-50k")),
+    Source("chat_synth", ("teacher:Qwen/Qwen2.5-7B-Instruct",), "chat", 0.0, 100,
+           extract="none", notes="generated by modal_app.synth (Apache-2.0 teacher)"),
+    Source("chat_identity", ("hand-written:major/identity.py",), "chat", 0.0, 100,
+           extract="none", notes="persona/identity Q&A written for this project (major/identity.py)"),
+    Source("chat_reasoning", ("generated:major/reasoning.py",), "chat", 0.0, 100,
+           extract="none", notes="programmatic light-reasoning Q&A (arithmetic, calendar, comparison)"),
+    Source("chat_context", ("generated:tools/make_context_data.py",), "chat", 0.0, 100,
+           extract="none", notes="topic-switch splices and noisy/typo user turns built from the chat sources"),
+    Source("chat_followup", ("teacher:Qwen/Qwen2.5-7B-Instruct",), "chat", 0.0, 100,
+           extract="none", notes="generated by modal_app.synth --mode followup (Apache-2.0 teacher)"),
+    Source("chat_cloze", ("generated:major/cloze.py",), "chat", 0.0, 100,
+           extract="none", notes="finish-the-sentence facts; eval-subject facts held out on purpose"),
+    Source("chat_synth_t", ("teacher:Qwen/Qwen2.5-7B-Instruct",), "chat", 0.0, 100,
+           extract="none", notes="chat_synth rebuilt with the eval-topic filter (v3)"),
+    Source("chat_followup_t", ("teacher:Qwen/Qwen2.5-7B-Instruct",), "chat", 0.0, 100,
+           extract="none", notes="chat_followup rebuilt with the eval-topic filter (v3)"),
+    Source("chat_followup1", ("teacher:Qwen/Qwen2.5-7B-Instruct",), "chat", 0.0, 100,
+           extract="none", notes="teacher follow-ups, seed 1, eval-topic filtered"),
+    Source("chat_knowledge", ("teacher:Qwen/Qwen2.5-7B-Instruct",), "chat", 0.0, 100,
+           extract="none", notes="teacher factual Q&A on topics disjoint from the eval sets"),
+    Source("chat_context3", ("generated:tools/make_context_data.py",), "chat", 0.0, 100,
+           extract="none", notes="v3 topic-switch/noise set built from the topic-filtered pools"),
+    Source("chat_fix", ("generated:major/chatfix.py",), "chat", 0.0, 100,
+           extract="none", notes="targeted fixes for probed failures: arithmetic, recall, mishaps, unclear input, meta, drafts, empathy"),
+    Source("chat_disengage", ("generated:major/disengage.py",), "chat", 0.0, 100,
+           extract="none", notes="replies to minimal / disengaged turns (no clue, mhm, lolol, bored, same old), cold and in context"),
+    Source("chat_offers", ("generated",), "chat", 0.0, 100,
+           extract="none", notes="accepting offers, bored suggestions, guessing games, varied food follow-ups, teasing greetings"),
+    Source("chat_longctx", ("generated",), "chat", 0.0, 100,
+           extract="none", notes="fact early, 3-11 natural exchanges, then recall (window 512)"),
+    Source("chat_tinymath", ("generated",), "chat", 0.0, 100,
+           extract="none", notes="exhaustive small-number facts (+,- to 20; x to 12) in Thinking/Answer format"),
+    Source("chat_everyday", ("HuggingFaceTB/smoltalk", "everyday-conversations"), "chat", 0.01,
+           100, extract="messages", n_shards=1, notes="Apache-2.0"),
+    Source("chat_oasst", ("OpenAssistant/oasst1",), "chat", 0.015, 100,
+           extract="oasst", n_shards=1, notes="Apache-2.0; English, rank-0 replies"),
+    Source("chat_dolly", ("databricks/databricks-dolly-15k",), "chat", 0.015, 100,
+           extract="dolly", n_shards=1, notes="CC BY-SA 3.0; QA/brainstorm/creative"),
+]}
+
+SMOLTALK_KEEP = {"smol-magpie-ultra-short", "everyday-conversations", "smol-contraints",
+                 "smollm-rewrite-30k", "explore-instruct-rewrite", "openhermes-50k",
+                 "smol-summarize-5k", "smol-summarize-20k"}
+DOLLY_KEEP = {"open_qa", "general_qa", "brainstorming", "creative_writing", "classification",
+              "closed_qa"}
+
+
+def _messages(msgs):
+    if isinstance(msgs, str):
+        import ast
+        msgs = ast.literal_eval(msgs)
+    out = []
+    for m in msgs:
+        role = m["role"]
+        if role == "system":
+            continue
+        out.append(("user" if role == "user" else "assistant", m["content"].strip()))
+    return out
+
+
+def rows_to_items(src: Source, rows):
+    """Yield ("text", str) or ("chat", [(role, text), ...]) items."""
+    ex = src.extract
+    if ex == "oasst":
+        # Rebuild conversation trees (OASST1 is ~85k messages, streamed once)
+        # and follow the rank-0 (best) reply at every assistant turn.
+        nodes, children = {}, {}
+        for r in rows:
+            if r["lang"] != "en" or str(r.get("deleted")) == "True":
+                continue
+            nodes[r["message_id"]] = r
+            children.setdefault(r["parent_id"], []).append(r["message_id"])
+        for root_id in children.get(None, []) + children.get("None", []):
+            path, cur = [], nodes[root_id]
+            while cur is not None:
+                path.append(("user" if cur["role"] == "prompter" else "assistant",
+                             cur["text"].strip()))
+                kids = [nodes[k] for k in children.get(cur["message_id"], []) if k in nodes]
+                if not kids:
+                    break
+                if cur["role"] == "prompter":
+                    ranked = [k for k in kids if k.get("rank") not in (None, "None")]
+                    if not ranked:
+                        break
+                    cur = min(ranked, key=lambda k: float(k["rank"]))
+                else:
+                    cur = kids[0]
+            yield "chat", path
+        return
+    for r in rows:
+        if ex == "fineweb":
+            if r.get("language", "en") != "en":
+                continue
+            yield "text", r["text"]
+        elif ex == "wiki":
+            yield "text", f"{r['title']}\n\n{r['text']}"
+        elif ex == "text":
+            yield "text", r["text"]
+        elif ex == "smoltalk":
+            if r.get("source") not in (set(src.keep) or SMOLTALK_KEEP):
+                continue
+            yield "chat", _messages(r["messages"])
+        elif ex == "messages":
+            yield "chat", _messages(r["messages"])
+        elif ex == "dolly":
+            if r["category"] not in DOLLY_KEEP:
+                continue
+            q = r["instruction"].strip()
+            if r.get("context"):
+                q = f"{q}\n\n{r['context'].strip()}"
+            yield "chat", [("user", q), ("assistant", r["response"].strip())]
+
+
+def fit_chat(tok: Tokenizer, turns, max_tokens=CHAT_MAX_TOKENS):
+    """Longest prefix of turns that ends on an assistant reply and fits in
+    max_tokens (incl. template and EOS). Returns (ids, mask) or None."""
+    if not turns or turns[0][0] != "user":
+        return None
+    best = None
+    for k in range(2, len(turns) + 1, 2):
+        sub = turns[:k]
+        if [r for r, _ in sub] != ["user", "assistant"] * (k // 2):
+            break
+        ids, mask = tok.chat_example(sub)
+        if len(ids) + 1 > max_tokens:
+            break
+        best = (ids + [EOS_ID], mask + [0])
+    return best
+
+
+# --------------------------------------------------------------- preparation
+
+class ShardWriter:
+    def __init__(self, path_prefix, with_mask):
+        os.makedirs(os.path.dirname(path_prefix), exist_ok=True)
+        self.prefix = path_prefix
+        self.tok_f = open(path_prefix + ".bin.tmp", "wb")
+        self.mask_f = open(path_prefix + ".mask.tmp", "wb") if with_mask else None
+        self.n = 0
+
+    def write(self, ids, mask=None):
+        self.tok_f.write(np.asarray(ids, np.uint16).tobytes())
+        if self.mask_f is not None:
+            m = mask if mask is not None else [1] * len(ids)
+            self.mask_f.write(np.asarray(m, np.uint8).tobytes())
+        self.n += len(ids)
+
+    def close(self):
+        self.tok_f.close()
+        os.replace(self.prefix + ".bin.tmp", self.prefix + ".bin")
+        if self.mask_f is not None:
+            self.mask_f.close()
+            os.replace(self.prefix + ".mask.tmp", self.prefix + ".mask")
+
+
+def prepare(source: str, root: str, worker: int = 0, num_workers: int = 1,
+            max_train_tokens: int = 10 ** 12, max_val_tokens: int = 2_000_000,
+            tok: Tokenizer | None = None, log_every: int = 50_000):
+    """Stream one worker's slice of a source into token shards."""
+    from datasets import load_dataset
+
+    src = SOURCES[source]
+    tok = tok or Tokenizer()
+    ds = load_dataset(*src.hf, split="train", streaming=True)
+    if num_workers > 1:
+        if ds.num_shards >= num_workers:
+            ds = ds.shard(num_shards=num_workers, index=worker)
+        else:
+            ds = ds.filter(lambda _, i: i % num_workers == worker, with_indices=True)
+    chat = src.kind == "chat"
+    base = os.path.join(root, source)
+    tr = ShardWriter(os.path.join(base, "train", f"{worker:03d}"), chat)
+    va = ShardWriter(os.path.join(base, "val", f"{worker:03d}"), chat)
+    seen = set()
+    stats = {"docs": 0, "train_docs": 0, "val_docs": 0, "dup": 0}
+    batch, BATCH = [], 256
+
+    def flush():
+        texts = [t for t, _ in batch]
+        enc = tok.sp.Encode(texts, out_type=int, num_threads=os.cpu_count() or 1)
+        for (_, is_val), ids in zip(batch, enc):
+            (va if is_val else tr).write(ids + [EOS_ID])
+        batch.clear()
+
+    for kind, item in rows_to_items(src, ds):
+        if tr.n >= max_train_tokens and va.n >= max_val_tokens:
+            break
+        stats["docs"] += 1
+        if kind == "text":
+            why = reject_reason(item)
+            key_text = item
+        else:
+            why = None
+            for _, t in item:
+                why = why or reject_reason(t, max_digit_frac=0.12, min_len=1)
+            key_text = "\n".join(t for _, t in item)
+        if why:
+            stats[why] = stats.get(why, 0) + 1
+            continue
+        h = doc_hash(key_text)
+        if h in seen:
+            stats["dup"] += 1
+            continue
+        seen.add(h)
+        is_val = h % src.holdout_mod < 3
+        if (is_val and va.n >= max_val_tokens) or (not is_val and tr.n >= max_train_tokens):
+            continue
+        stats["val_docs" if is_val else "train_docs"] += 1
+        if kind == "text":
+            batch.append((item, is_val))
+            if len(batch) >= BATCH:
+                flush()
+        else:
+            fit = fit_chat(tok, item)
+            if fit is None:
+                stats["too_long"] = stats.get("too_long", 0) + 1
+                continue
+            (va if is_val else tr).write(*fit)
+        if log_every and stats["docs"] % log_every == 0:
+            print(f"[{source}:{worker}] docs {stats['docs']} train_tok {tr.n} val_tok {va.n}",
+                  flush=True)
+    if batch:
+        flush()
+    tr.close()
+    va.close()
+    stats.update(train_tokens=tr.n, val_tokens=va.n, source=source, worker=worker,
+                 num_workers=num_workers, hf=list(src.hf))
+    with open(os.path.join(base, f"{worker:03d}.json"), "w") as f:
+        json.dump(stats, f, indent=1)
+    return stats
+
+
+# --------------------------------------------------------------- loading
+
+class TokenSource:
+    """All shards of one split of one source, as one concatenated memmap."""
+
+    def __init__(self, root, source, split="train"):
+        d = os.path.join(root, source, split)
+        files = sorted(f for f in os.listdir(d) if f.endswith(".bin")) if os.path.isdir(d) else []
+        if not files:
+            raise FileNotFoundError(f"no shards in {d}")
+        self.toks = [np.memmap(os.path.join(d, f), np.uint16, "r") for f in files]
+        self.masks = []
+        for f in files:
+            mp = os.path.join(d, f[:-4] + ".mask")
+            self.masks.append(np.memmap(mp, np.uint8, "r") if os.path.exists(mp) else None)
+        self.sizes = np.array([len(t) for t in self.toks], np.int64)
+        self.starts = np.concatenate([[0], np.cumsum(self.sizes)])
+        self.total = int(self.starts[-1])
+
+    def read(self, pos, n):
+        """n tokens (and masks) starting at global position pos, wrapping."""
+        out_t = np.empty(n, np.int64)
+        out_m = np.ones(n, np.uint8)
+        filled = 0
+        pos %= self.total
+        while filled < n:
+            i = int(np.searchsorted(self.starts, pos, side="right") - 1)
+            off = pos - self.starts[i]
+            take = int(min(n - filled, self.sizes[i] - off))
+            out_t[filled:filled + take] = self.toks[i][off:off + take]
+            if self.masks[i] is not None:
+                out_m[filled:filled + take] = self.masks[i][off:off + take]
+            filled += take
+            pos = (pos + take) % self.total
+        return out_t, out_m
+
+    def examples(self):
+        """Start offsets of EOS-terminated examples (for chat packing)."""
+        ends = []
+        for i, t in enumerate(self.toks):
+            e = np.nonzero(np.asarray(t) == EOS_ID)[0] + self.starts[i]
+            ends.append(e)
+        ends = np.concatenate(ends)
+        starts = np.concatenate([[0], ends[:-1] + 1])
+        return starts, ends + 1
+
+
+def segments_from_tokens(toks: np.ndarray) -> np.ndarray:
+    """Segment id per position: a new segment starts after each EOS."""
+    prev_eos = np.concatenate([[0], (toks[:-1] == EOS_ID).astype(np.int64)])
+    return 1 + np.cumsum(prev_eos)
+
+
+@dataclass
+class MixtureState:
+    step: int = 0
+    cursors: dict = field(default_factory=dict)   # source -> global token position
+    tokens_seen: int = 0
+    counts: dict = field(default_factory=dict)    # source -> rows served
+
+
+class MixtureLoader:
+    """Deterministic, exactly resumable mixture of token streams.
+
+    Each batch has `batch` rows of `seq_len + 1` tokens. Rows are assigned to
+    sources in proportion to their weights with a deterministic rotating
+    largest-remainder schedule; each source is read sequentially from its
+    cursor. The loader state (cursors, step) fully determines the next batch.
+    """
+
+    def __init__(self, root, weights: dict, batch: int, seq_len: int, split="train",
+                 use_mask=False, state: MixtureState | None = None, seed: int = 0):
+        self.sources = {k: TokenSource(root, k, split) for k, w in weights.items() if w > 0}
+        tot = sum(weights[k] for k in self.sources)
+        self.weights = {k: weights[k] / tot for k in self.sources}
+        self.base_weights = dict(self.weights)
+        self.phase = "main"
+        self.batch, self.seq_len, self.use_mask = batch, seq_len, use_mask
+        self.state = state or MixtureState()
+        for k, s in self.sources.items():
+            if k not in self.state.cursors:
+                # Start each source at a seed-dependent offset so different
+                # runs/seeds see different data.
+                rng = np.random.RandomState(seed + sum(map(ord, k)))
+                self.state.cursors[k] = int(rng.randint(0, max(1, s.total))) if seed else 0
+
+    def set_weights(self, weights: dict, phase: str):
+        """Switch the mixture (e.g. for the cooldown). Row counts restart so the
+        largest-deficit schedule tracks the new proportions; cursors carry on,
+        so no source repeats data early."""
+        w = {k: v for k, v in weights.items() if k in self.sources and v > 0}
+        tot = sum(w.values())
+        self.weights = {k: v / tot for k, v in w.items()}
+        self.phase = phase
+        self.state.counts = {}
+
+    def assign_rows(self):
+        """Source of each row of the next batch, by largest deficit: row n goes
+        to argmax_k (n+1) w_k - rows_k. Deterministic given the saved
+        per-source row counts, and tracks the target mixture to within one row."""
+        counts = self.state.counts
+        for k in self.weights:
+            counts.setdefault(k, 0)
+        out = []
+        n = sum(counts.values())
+        for _ in range(self.batch):
+            k = max(sorted(self.weights), key=lambda k: (n + 1) * self.weights[k] - counts[k])
+            counts[k] += 1
+            out.append(k)
+            n += 1
+        return out
+
+    def next(self):
+        L = self.seq_len + 1
+        toks = np.zeros((self.batch, L), np.int64)
+        masks = np.ones((self.batch, L), np.uint8)
+        for r, k in enumerate(self.assign_rows()):
+            t, m = self.sources[k].read(self.state.cursors[k], L)
+            # Overlap one token so every token is a target exactly once.
+            self.state.cursors[k] += L - 1
+            toks[r], masks[r] = t, m
+        order = np.random.RandomState(self.state.step).permutation(self.batch)
+        toks, masks = toks[order], masks[order]
+        self.state.step += 1
+        self.state.tokens_seen += self.batch * self.seq_len
+        return make_batch(toks, masks, self.use_mask)
+
+    def state_dict(self):
+        return {"step": self.state.step, "cursors": dict(self.state.cursors),
+                "tokens_seen": self.state.tokens_seen, "counts": dict(self.state.counts),
+                "phase": self.phase, "weights": dict(self.weights)}
+
+    def load_state_dict(self, d):
+        self.state = MixtureState(d["step"], dict(d["cursors"]), d["tokens_seen"],
+                                  dict(d.get("counts", {})))
+        self.phase = d.get("phase", "main")
+        if "weights" in d:
+            self.weights = {k: v for k, v in d["weights"].items() if k in self.sources}
+
+
+def make_batch(toks: np.ndarray, masks: np.ndarray, use_mask: bool):
+    """(B, T+1) tokens -> inputs, targets, seg, loss mask (numpy)."""
+    inp, tgt = toks[:, :-1], toks[:, 1:].copy()
+    seg = np.stack([segments_from_tokens(row) for row in inp])
+    # Never predict across a document boundary: the target after EOS is the
+    # next document's first token.
+    tgt[inp == EOS_ID] = -1
+    lm = masks[:, 1:] if use_mask else np.ones_like(tgt, np.uint8)
+    return {"tokens": inp, "targets": tgt, "seg": seg, "loss_mask": lm}
+
+
+class ChatPacker:
+    """Packs whole chat examples (never split) into rows of seq_len for SFT;
+    loss on assistant tokens only. Deterministic and resumable by epoch/index."""
+
+    def __init__(self, root, sources: dict, batch: int, seq_len: int = CHAT_MAX_TOKENS,
+                 split="train", seed=0, state=None):
+        self.items = []  # (source, start, end)
+        self.srcs = {}
+        for k, reps in sources.items():
+            s = TokenSource(root, k, split)
+            self.srcs[k] = s
+            st, en = s.examples()
+            for _ in range(int(reps)):
+                self.items += [(k, int(a), int(b)) for a, b in zip(st, en)]
+        self.batch, self.seq_len, self.seed = batch, seq_len, seed
+        self.state = state or {"epoch": 0, "index": 0, "step": 0, "tokens_seen": 0}
+        self._order()
+
+    def _order(self):
+        self.order = np.random.RandomState(self.seed + self.state["epoch"]).permutation(len(self.items))
+
+    def __len__(self):
+        return len(self.items)
+
+    def next(self):
+        T = self.seq_len
+        toks = np.zeros((self.batch, T + 1), np.int64)
+        masks = np.zeros((self.batch, T + 1), np.uint8)
+        seg = np.zeros((self.batch, T), np.int64)
+        for r in range(self.batch):
+            pos, sid = 0, 0
+            while True:
+                if self.state["index"] >= len(self.order):
+                    self.state["epoch"] += 1
+                    self.state["index"] = 0
+                    self._order()
+                k, a, b = self.items[self.order[self.state["index"]]]
+                n = min(b - a, T + 1)
+                if pos + n > T + 1:
+                    break
+                t, m = self.srcs[k].read(a, n)
+                toks[r, pos:pos + n], masks[r, pos:pos + n] = t, m
+                sid += 1
+                seg[r, pos:min(pos + n, T)] = sid
+                pos += n
+                self.state["index"] += 1
+        inp, tgt = toks[:, :-1], toks[:, 1:].copy()
+        lm = masks[:, 1:].copy()
+        tgt[(inp == EOS_ID) | (seg == 0)] = -1
+        lm[seg == 0] = 0
+        self.state["step"] += 1
+        self.state["tokens_seen"] += int((seg > 0).sum())
+        return {"tokens": inp, "targets": tgt, "seg": seg, "loss_mask": lm}
+
+    def state_dict(self):
+        return dict(self.state)
+
+    def load_state_dict(self, d):
+        self.state = dict(d)
+        self._order()

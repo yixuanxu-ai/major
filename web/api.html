@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<script>if (!location.pathname.endsWith('/')) location.replace(location.pathname + '/' + location.search + location.hash)</script>
+<title>Major 1 API</title><meta name="theme-color" content="#000000">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../css/landing.css"><link rel="stylesheet" href="../css/paper.css"></head>
+<body>
+<header class="nav"><div class="wrap"><a href="../" aria-label="Major 1"><img src="../assets/logo/wordmark-white.svg" alt="Major 1"></a>
+<nav class="links"><a href="../#specs">Specs</a><a href="../#how">How it works</a><a href="./" class="on">API</a><a href="../paper/">Paper</a><a class="btn" href="../chat/">Open chat</a></nav></div></header>
+<main class="wrap paper">
+<h1>API</h1>
+<p>Major 1 speaks the OpenAI chat-completions format, so most clients work by changing the base URL. It is stateless: send the whole conversation each time. There is no key because the server is only reachable on the tailnet. One reply is generated at a time, and a busy server answers <code>429</code>.</p>
+<p>Base URL: <code id="base"></code></p>
+<h2>Chat</h2>
+<p><code>POST /api/v1/chat/completions</code></p>
+<table><tr><th>Field</th><th>Meaning</th></tr>
+<tr><td><code>model</code></td><td>One of the ids from <code>/api/v1/models</code>. Default <code>major-v2</code>.</td></tr>
+<tr><td><code>messages</code></td><td>Alternating <code>user</code> / <code>assistant</code> turns ending with a user turn. <code>system</code> messages are ignored (the model has no system prompt). Only the last 40 exchanges are used, and the model attends to the last 256 tokens.</td></tr>
+<tr><td><code>temperature</code></td><td>0 to 1.2, default 0.3.</td></tr>
+<tr><td><code>max_tokens</code></td><td>8 to 240, default 120.</td></tr>
+<tr><td><code>stream</code></td><td><code>true</code> for server-sent events in the OpenAI chunk format.</td></tr></table>
+<pre><code id="ex1"></code></pre>
+<p>Replies that show their working are split: <code>message.content</code> is the answer and <code>message.reasoning</code> holds the working. A reply that is only an answer has no <code>reasoning</code> field.</p>
+<h2>Streaming</h2>
+<pre><code id="ex2"></code></pre>
+<h2>Models</h2>
+<p><code>GET /api/v1/models</code> lists the models on this server with their file size and a one-line description.</p>
+<pre><code id="ex3"></code></pre>
+<h2>Python</h2>
+<pre><code id="ex4"></code></pre>
+<h2>Limits</h2>
+<ul><li>A 43M-parameter model: facts are unreliable, answers are short, and it can be wrong. Do not use it for anything that matters.</li>
+<li>Speed is about 30 to 50 tokens per second on the host CPU.</li>
+<li>Requests are queued one at a time. More than four waiting returns <code>429</code>.</li></ul>
+</main>
+<div class="wrap"><footer><span>Major 1 is an AI and can make mistakes.</span><span>OpenAI-compatible</span></footer></div>
+<script type="module">
+const cfg = await fetch("../config.json").then((r) => r.json()).catch(() => ({}));
+const hosted = location.hostname.endsWith("github.io") && cfg.api_base;     // static copy: the backend is the current link
+const base = (hosted ? cfg.api_base.replace(/\/+$/, "") + "/" : location.origin + location.pathname.replace(/api\/?$/, "")) + "api/v1"; document.getElementById("base").textContent = base;
+const J = (o) => JSON.stringify(o);
+ex1.textContent = `curl ${base}/chat/completions \\\n  -H 'Content-Type: application/json' \\\n  -d '${J({model: "major-v2", messages: [{role: "user", content: "whats the capital of france"}]})}'`;
+ex2.textContent = `curl -N ${base}/chat/completions \\\n  -H 'Content-Type: application/json' \\\n  -d '${J({model: "major-v2", stream: true, messages: [{role: "user", content: "tell me a joke"}]})}'`;
+ex3.textContent = `curl ${base}/models`;
+ex4.textContent = `from openai import OpenAI\n\nclient = OpenAI(base_url="${base}", api_key="none")\nr = client.chat.completions.create(\n    model="major-v2",\n    messages=[{"role": "user", "content": "who are you?"}],\n)\nprint(r.choices[0].message.content)`;
+</script>
+</body></html>

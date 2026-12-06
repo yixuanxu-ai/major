@@ -1,0 +1,358 @@
+"""major web server: static front end + a streaming chat API on top of the C engine.
+
+The UI is plain HTML/CSS/JS in this folder (no build step). This file only:
+  GET  /               landing page          GET /chat/   the chat app
+  GET  /api/models     models available on disk
+  POST /api/v1/chat/completions   OpenAI-compatible chat (stateless; stream or not), GET /api/v1/models; docs at /api/ ; whitepaper at /paper/
+  GET  /api/health     engine info
+  POST /api/chat       stream one reply as NDJSON lines: {"t": "text"} ... {"done": true, "tokens": n, "ms": m}
+
+Engine: build/host/nd_serve (the ESP32 engine built for this CPU, row-parallel GEMV), one process per chat, restored
+from the client's history with /feed (exact context). Run:  python web/server.py   (127.0.0.1:8088)
+All URLs in the page are relative, so it works behind `tailscale serve --set-path /major`, which strips the prefix.
+"""
+from __future__ import annotations
+
+import asyncio
+import codecs
+import json
+import os
+import re
+import time
+
+import uvicorn
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+_serve, _chat = (os.path.join(ROOT, "build", "host", n) for n in ("nd_serve", "nd_chat"))
+ENGINE = os.environ.get("MAJOR_ENGINE", _serve if os.path.exists(_serve) else _chat)
+THREADS = int(os.environ.get("MAJOR_THREADS", "2"))          # = physical cores on this machine
+PORT = int(os.environ.get("MAJOR_PORT", "8088"))
+MAX_ENGINES = int(os.environ.get("MAJOR_MAX_SESSIONS", "8"))
+IDLE_SECONDS = int(os.environ.get("MAJOR_IDLE_SECONDS", "1200"))
+MAX_QUEUE = 4
+
+MODEL_INFO = {  # id -> (file, label, description)
+    "major-v3": ("major_v3.cact", "major-v3", "Experimental: more pretraining + targeted fixes. Scored below v2 on the fresh test"),
+    "major-v2": ("major_v2.cact", "major-v2", "1.45B-token pretrain, identity + follow-up SFT"),
+    "major-v1": ("major_v1.cact", "major-v1", "First model: 1.1B tokens + chat SFT"),
+}
+def _find(name):                                    # models/ in the repo, or the repo root
+    for d in ("models", ""):
+        p = os.path.join(ROOT, d, name)
+        if os.path.exists(p):
+            return p
+    return None
+
+
+MODELS = {k: _find(v[0]) for k, v in MODEL_INFO.items() if _find(v[0])}
+if not MODELS and _find("major.cact"):
+    MODELS = {"major-v2": _find("major.cact")}
+DEFAULT_MODEL = "major-v2" if "major-v2" in MODELS else next(iter(MODELS), "")   # v2 scored best on the fresh eval; v3 is selectable
+CHAT_ID = re.compile(r"^[A-Za-z0-9_-]{6,48}$")
+DONE = re.compile(r"\n\[(\d+) tokens, (\d+) ms host\]\n> $")
+
+
+def one_line(text, cap=1000) -> str:
+    return " ".join(str(text).split())[:cap]
+
+
+class Engine:
+    """One nd_serve process: restore history with /feed, then stream replies."""
+
+    def __init__(self, model: str, temp: float, max_new: int):
+        self.sig = (model, temp, max_new)
+        self.turns = 0                          # exchanges loaded into the context so far
+        self.proc: asyncio.subprocess.Process | None = None
+        self.last_used = time.time()
+
+    async def start(self):
+        model, temp, max_new = self.sig
+        self.proc = await asyncio.create_subprocess_exec(
+            ENGINE, MODELS[model], "--temp", str(temp), "--max-new", str(max_new), "--threads", str(THREADS),
+            stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        await self._until_prompt()
+
+    async def _until_prompt(self):
+        buf, dec = "", codecs.getincrementaldecoder("utf-8")("replace")
+        while not buf.endswith("> "):
+            chunk = await self.proc.stdout.read(4096)
+            if not chunk:
+                raise RuntimeError("engine exited")
+            buf += dec.decode(chunk)
+
+    async def feed(self, user: str, assistant: str):
+        self.proc.stdin.write(f"/feed {one_line(user)}\t{one_line(assistant, 2000)}\n".encode())
+        await self.proc.stdin.drain()
+        await self._until_prompt()
+        self.turns += 1
+
+    async def ask(self, text: str):
+        """Yield (delta_text, final_stats|None); final_stats = (tokens, ms) on the last item."""
+        self.last_used = time.time()
+        self.proc.stdin.write((one_line(text) + "\n").encode())
+        await self.proc.stdin.drain()
+        dec, buf, sent = codecs.getincrementaldecoder("utf-8")("replace"), "", 0
+        while True:
+            chunk = await self.proc.stdout.read(4096)
+            if not chunk:
+                raise RuntimeError("engine exited")
+            buf += dec.decode(chunk)
+            m = DONE.search(buf)
+            if m:
+                full = buf[:m.start()]
+                yield full[sent:], (int(m.group(1)), int(m.group(2)))
+                self.turns += 1
+                self.last_used = time.time()
+                return
+            cut = buf.rfind("\n")                # hold back a possible footer start
+            tail = buf[cut + 1:] if cut >= 0 else None
+            safe = buf[:cut] if tail is not None and (tail == "" or tail.startswith("[")) else buf
+            if len(safe) > sent:
+                yield safe[sent:], None
+                sent = len(safe)
+
+    async def stop(self):
+        if self.proc and self.proc.returncode is None:
+            try:
+                self.proc.stdin.close()
+                self.proc.terminate()
+                await asyncio.wait_for(self.proc.wait(), 3)
+            except Exception:                    # noqa: BLE001
+                self.proc.kill()
+
+
+ENGINES: dict[str, Engine] = {}
+GEN = asyncio.Semaphore(1)                       # one generation at a time = full speed for whoever is talking
+WAITING = 0
+
+
+async def drop(chat_id: str):
+    e = ENGINES.pop(chat_id, None)
+    if e:
+        await e.stop()
+
+
+async def reaper():
+    while True:
+        await asyncio.sleep(60)
+        for k, e in list(ENGINES.items()):
+            if time.time() - e.last_used > IDLE_SECONDS:
+                await drop(k)
+
+
+app = FastAPI(title="major", docs_url=None, redoc_url=None, openapi_url=None)
+# The static site on GitHub Pages queries this server ("the current link"), so allow its origin. Override with MAJOR_CORS="https://a,https://b".
+CORS = [o for o in os.environ.get("MAJOR_CORS", "https://yixuanxu-ai.github.io,http://localhost:8088,http://127.0.0.1:8088").split(",") if o]
+app.add_middleware(CORSMiddleware, allow_origins=CORS, allow_methods=["GET", "POST", "OPTIONS"], allow_headers=["*"], allow_private_network=True, max_age=600)   # PNA: a public page (Pages) calling a tailnet address
+
+
+@app.on_event("startup")
+async def _startup():
+    asyncio.create_task(reaper())
+
+
+@app.on_event("shutdown")
+async def _shutdown():
+    await asyncio.gather(*[e.stop() for e in list(ENGINES.values())])
+
+
+@app.get("/api/models")
+async def models():
+    return {"default": DEFAULT_MODEL,
+            "models": [{"id": k, "label": MODEL_INFO.get(k, ("", k, ""))[1], "desc": MODEL_INFO.get(k, ("", k, ""))[2],
+                        "size_mb": round(os.path.getsize(p) / 1e6, 1)} for k, p in MODELS.items()]}
+
+
+@app.get("/api/health")
+async def health():
+    return {"ok": bool(MODELS), "engine": os.path.basename(ENGINE), "threads": THREADS, "chats": len(ENGINES)}
+
+
+def _clean_history(raw):
+    out = []
+    for t in (raw or [])[-40:]:
+        if isinstance(t, (list, tuple)) and len(t) >= 2 and isinstance(t[0], str) and isinstance(t[1], str):
+            out.append((one_line(t[0]), one_line(t[1], 2000)))
+    return out
+
+
+async def generate(chat_id, model, message, history, temp, max_new):
+    """Yield events: {"queued"}, {"start","restored"}, {"t": delta}, {"done","tokens","ms"}, {"error"}. One generation at a time."""
+    global WAITING
+    released = False
+    WAITING += 1
+    try:
+        if GEN.locked():
+            yield {"queued": True}
+        async with GEN:
+            WAITING -= 1
+            released = True
+            try:
+                sig = (model, temp, max_new)
+                e = ENGINES.get(chat_id)
+                if not (e and e.sig == sig and e.turns == len(history) and e.proc and e.proc.returncode is None):
+                    await drop(chat_id)
+                    while len(ENGINES) >= MAX_ENGINES:
+                        await drop(min(ENGINES, key=lambda k: ENGINES[k].last_used))
+                    e = Engine(*sig)
+                    await e.start()
+                    for u, a in history:     # restore the exact context
+                        await e.feed(u, a)
+                    ENGINES[chat_id] = e
+                yield {"start": True, "restored": len(history)}
+                async for delta, stats in e.ask(message):
+                    if delta:
+                        yield {"t": delta}
+                    if stats:
+                        yield {"done": True, "tokens": stats[0], "ms": stats[1]}
+            except (asyncio.CancelledError, GeneratorExit):
+                await drop(chat_id)          # Stop / tab closed: the engine can't be interrupted, so reset it
+                raise
+            except Exception as ex:          # noqa: BLE001
+                await drop(chat_id)
+                yield {"error": str(ex)}
+    finally:
+        if not released:
+            WAITING -= 1
+
+
+@app.post("/api/chat")
+async def chat(request: Request):
+    try:
+        body = await request.json()
+    except Exception:                            # noqa: BLE001
+        raise HTTPException(400, "bad json")
+    chat_id = str(body.get("chat_id", ""))
+    model = body.get("model") or DEFAULT_MODEL
+    message = one_line(body.get("message", ""))
+    if not CHAT_ID.match(chat_id) or model not in MODELS or not message:
+        raise HTTPException(400, "bad request")
+    temp = round(min(max(float(body.get("temp", 0.3)), 0.0), 1.2), 2)
+    max_new = int(min(max(int(body.get("max_new", 120)), 8), 240))
+    history = _clean_history(body.get("history"))
+    if WAITING >= MAX_QUEUE:
+        raise HTTPException(429, "busy")
+
+    async def stream():
+        async for ev in generate(chat_id, model, message, history, temp, max_new):
+            yield (json.dumps(ev, ensure_ascii=False) + "\n").encode()
+
+    return StreamingResponse(stream(), media_type="application/x-ndjson", headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+
+
+
+# ---------------------------------------------------------------- public API (OpenAI-compatible, stateless)
+def _messages_to_history(messages):
+    """[{role, content}...] -> (history pairs, final user message). System messages are ignored (the model has no system prompt)."""
+    turns = [(m.get("role"), str(m.get("content", ""))) for m in messages if isinstance(m, dict) and m.get("role") in ("user", "assistant")]
+    if not turns or turns[-1][0] != "user":
+        raise HTTPException(400, "messages must end with a user message")
+    hist, i = [], 0
+    body = turns[:-1]
+    while i + 1 < len(body) and body[i][0] == "user" and body[i + 1][0] == "assistant":
+        hist.append((one_line(body[i][1]), one_line(body[i + 1][1], 2000))); i += 2
+    if i != len(body):
+        raise HTTPException(400, "messages must alternate user / assistant")
+    return hist[-40:], one_line(turns[-1][1])
+
+
+@app.get("/api/v1/models")
+async def v1_models():
+    return {"object": "list", "data": [{"id": k, "object": "model", "owned_by": "major", "size_mb": round(os.path.getsize(p) / 1e6, 1),
+                                         "description": MODEL_INFO.get(k, ("", k, ""))[2]} for k, p in MODELS.items()]}
+
+
+@app.post("/api/v1/chat/completions")
+async def v1_chat(request: Request):
+    global WAITING
+    try:
+        body = await request.json()
+    except Exception:                            # noqa: BLE001
+        raise HTTPException(400, "bad json")
+    model = body.get("model") or DEFAULT_MODEL
+    if model not in MODELS:
+        raise HTTPException(404, f"unknown model; available: {', '.join(MODELS)}")
+    history, message = _messages_to_history(body.get("messages") or [])
+    if not message:
+        raise HTTPException(400, "empty message")
+    temp = round(min(max(float(body.get("temperature", 0.3)), 0.0), 1.2), 2)
+    max_new = int(min(max(int(body.get("max_tokens", 120)), 8), 240))
+    if WAITING >= MAX_QUEUE:
+        raise HTTPException(429, "busy, retry shortly")
+    cid = "api" + os.urandom(8).hex()
+    rid, created = "chatcmpl-" + os.urandom(6).hex(), int(time.time())
+    chunk = lambda delta, fin=None: {"id": rid, "object": "chat.completion.chunk", "created": created, "model": model,
+                                      "choices": [{"index": 0, "delta": delta, "finish_reason": fin}]}
+
+    if body.get("stream"):
+        async def sse():
+            try:
+                yield ("data: " + json.dumps(chunk({"role": "assistant"})) + "\n\n").encode()
+                async for ev in generate(cid, model, message, history, temp, max_new):
+                    if "t" in ev:
+                        yield ("data: " + json.dumps(chunk({"content": ev["t"]}), ensure_ascii=False) + "\n\n").encode()
+                    elif ev.get("error"):
+                        yield ("data: " + json.dumps({"error": {"message": ev["error"]}}) + "\n\n").encode()
+                    elif ev.get("done"):
+                        yield ("data: " + json.dumps(chunk({}, "stop")) + "\n\ndata: [DONE]\n\n").encode()
+            finally:
+                await drop(cid)                   # API calls are stateless: free the engine
+        return StreamingResponse(sse(), media_type="text/event-stream", headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+
+    text, stats, err = "", None, None
+    try:
+        async for ev in generate(cid, model, message, history, temp, max_new):
+            text += ev.get("t", "")
+            stats = (ev["tokens"], ev["ms"]) if ev.get("done") else stats
+            err = ev.get("error", err)
+    finally:
+        await drop(cid)
+    if err:
+        raise HTTPException(500, err)
+    sp = re.match(r"^\s*Thinking:\s*(.*?)\s*Answer:\s*(.*)$", text.strip(), re.S)
+    msg = {"role": "assistant", "content": text.strip()}
+    if sp:                                        # extra field: the visible reasoning, split from the answer
+        msg["reasoning"], msg["content"] = sp.group(1).strip(), sp.group(2).strip()
+    return {"id": rid, "object": "chat.completion", "created": created, "model": model,
+            "choices": [{"index": 0, "message": msg, "finish_reason": "stop"}],
+            "usage": {"completion_tokens": stats[0] if stats else 0, "ms": stats[1] if stats else 0}}
+
+
+@app.get("/api")
+@app.get("/api/")
+async def api_docs():
+    return FileResponse(os.path.join(HERE, "api.html"), headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/paper")
+@app.get("/paper/")
+async def paper_page():
+    return FileResponse(os.path.join(HERE, "paper.html"), headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/")
+async def index():                                 # landing page
+    return FileResponse(os.path.join(HERE, "index.html"), headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/chat")
+@app.get("/chat/")
+async def chat_page():                             # the chat app
+    return FileResponse(os.path.join(HERE, "chat.html"), headers={"Cache-Control": "no-cache"})
+
+
+for name in ("favicon.svg", "favicon.png"):
+    app.add_api_route("/" + name, (lambda n=name: FileResponse(os.path.join(HERE, n))), methods=["GET"], include_in_schema=False)
+for d in ("css", "js", "assets", "fonts"):
+    app.mount("/" + d, StaticFiles(directory=os.path.join(HERE, d)), name=d)
+
+
+if __name__ == "__main__":
+    if not MODELS:
+        raise SystemExit("no model files found (major_v*.cact / major.cact)")
+    uvicorn.run(app, host="127.0.0.1", port=PORT, log_level="warning", access_log=False)

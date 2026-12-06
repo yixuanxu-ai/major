@@ -1,0 +1,12 @@
+.paper{max-width:780px;padding-top:56px;padding-bottom:40px}
+.paper h1{font-size:clamp(30px,5vw,48px);line-height:1.08;letter-spacing:-.03em;font-weight:600;margin-bottom:14px}
+.paper h2{font-size:24px;letter-spacing:-.02em;margin:56px 0 14px;max-width:none;padding-top:28px;border-top:1px solid var(--line)}
+.paper p,.paper li{color:var(--ink2);font-size:16px;line-height:1.7}
+.paper p{margin:0 0 16px}.paper ul,.paper ol{margin:0 0 18px;padding-left:22px}.paper li{margin:5px 0}
+.paper em{color:var(--mute)}.paper strong{color:#fff;font-weight:600}
+.paper code{font:13px var(--mono);background:var(--s2);border:1px solid var(--line);border-radius:3px;padding:1px 6px;color:#fff}
+.paper table{width:100%;border-collapse:collapse;margin:18px 0 26px;font-size:14px}
+.paper th{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line2)}
+.paper td{padding:10px 12px;border-bottom:1px solid var(--line);color:var(--ink2);vertical-align:top}
+.paper a{border-bottom:1px solid var(--line2)}.paper a:hover{border-color:#fff}
+.links a.on{color:#fff}

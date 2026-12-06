@@ -1,0 +1,4 @@
+{
+  "api_base": "https://main.tail8c8f14.ts.net/major",
+  "note": "The current chat backend. The static site (GitHub Pages) and the terminal chat query this link. Change it here if the tunnel URL changes. Same-origin and localhost use their own server instead."
+}

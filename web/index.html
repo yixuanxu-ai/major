@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- served under /major/ by tailscale (prefix stripped): relative URLs need the trailing slash -->
+  <script>if (!location.pathname.endsWith('/')) location.replace(location.pathname + '/' + location.search + location.hash)</script>
+  <title>Major 1</title>
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Major 1: a 43M-parameter language model with 2-bit weights, small enough to run on a microcontroller.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="assets/logo/png/apple-touch-icon.png">
+  <link rel="preload" href="fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/landing.css">
+</head>
+<body>
+<header class="nav">
+  <div class="wrap">
+    <a href="./" aria-label="Major 1"><img src="assets/logo/wordmark-white.svg" alt="Major 1"></a>
+    <nav class="links">
+      <a href="#specs">Specs</a>
+      <a href="#how">How it works</a>
+      <a href="#honest">Limits</a>
+      <a href="api/">API</a>
+      <a href="paper/">Paper</a>
+      <a class="btn" href="chat/">Open chat</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="hero"><div class="wrap">
+    <img class="mk" src="assets/logo/mark-white.svg" alt="">
+    <h1>A language model small enough for a microcontroller.</h1>
+    <p>Major 1 has 43 million parameters and 2-bit weights. The whole model is a 13 MB file that fits in the flash of an ESP32-S3. Talk to it here, running on a normal computer, or on the chip itself.</p>
+    <div class="cta"><a class="btn" href="chat/">Start chatting</a><a class="btn ghost" href="paper/">Read the paper</a></div>
+  </div></div>
+
+  <div class="wrap specs" id="specs">
+    <div class="spec"><b>43.4M</b><span>Parameters</span></div>
+    <div class="spec"><b>2-bit</b><span>Weights</span></div>
+    <div class="spec"><b>13.2 MB</b><span>Model file</span></div>
+    <div class="spec"><b>ESP32-S3</b><span>Target chip</span></div>
+  </div>
+
+  <section id="how"><div class="wrap">
+    <div class="eyebrow">How it works</div>
+    <h2>Trained from scratch, squeezed to fit.</h2>
+    <p class="lede">Major 1 is not a trimmed-down big model. It starts from random weights, reads about 1.5 billion tokens of text, then learns to chat from a small set of conversations.</p>
+    <div class="grid">
+      <div class="card"><div class="n">01</div><h3>Pretrained from scratch</h3><p>Web text, stories and encyclopedia pages teach it English. No larger model's weights are used.</p></div>
+      <div class="card"><div class="n">02</div><h3>Trained to be tiny</h3><p>Weights are trained in 2 bits from the start, so compressing them costs little quality.</p></div>
+      <div class="card"><div class="n">03</div><h3>Taught to chat</h3><p>A final stage on short conversations gives it a name, manners and the habit of answering questions.</p></div>
+    </div>
+  </div></section>
+
+  <section id="honest"><div class="wrap">
+    <div class="eyebrow">Limits</div>
+    <h2>Small model, honest about it.</h2>
+    <div class="honest">
+      <div><h4>Good at</h4><ul><li>Friendly, short conversation</li><li>Simple everyday questions</li><li>Short poems and simple explanations</li></ul></div>
+      <div><h4>Not good at</h4><ul><li>Facts: it gets things wrong</li><li>Code, long answers, hard maths</li><li>Anything that needs the internet</li></ul></div>
+    </div>
+    <div class="say"><i>you ›</i> who are you?<br><i>major ›</i> I'm Major, a small language model.</div>
+  </div></section>
+
+  <section class="cta2"><div class="wrap">
+    <div class="eyebrow">Try it</div>
+    <h2>Ask it something.</h2>
+    <a class="btn" href="chat/">Open chat</a>
+  </div></section>
+</main>
+
+<div class="wrap"><footer><span>Major 1 is an AI and can make mistakes.</span><span>43M parameters · 2-bit weights</span></footer></div>
+</body>
+</html>

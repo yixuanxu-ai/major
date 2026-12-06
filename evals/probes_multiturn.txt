@@ -1,0 +1,23 @@
+# Probes from the user's chat transcripts (phrasing partly in the SFT data on purpose: tests that the fix took)
+yo||my name is uh dinhgus||what do u do?
+whatup bro
+Hi major.||what do u do?
+bro can you write a simple story about a girl?||wait wheres the girl?||its better
+hey major! i'm building a tiny robot that has a camera but very little memory and processing power. i want it to recognize objects around it, remember what it has seen, and answer simple questions about its surroundings. what do you think would be the best way to approach this? explain it casually, like we're brainstorming together.||whats da captial of france?
+france is a country in europe. its capital is
+hi||who are you?||anyways||uh yea i like to watch the incredibles||ooo yea thats nice
+whats the capital of france
+# Fresh variants NOT in the training data: tests generalisation
+heya||im zarvon btw||so whats ur deal
+sup man||call me quillen||who r u
+yo whats good
+hey, what are u exactly?
+can u tell me a bedtime story about a boy and his kite?||wait he needs a dog||make it shorter pls
+im learning to bake bread, any tips?||thx. btw whats the biggest planet?
+spain is a country in europe. its capital is
+italy is in europe and its capital city is
+I have 9 pencils and lose 4. How many are left?
+what is 6 times 7?
+what day comes after friday
+do u like pizza
+are you a person?

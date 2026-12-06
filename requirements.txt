@@ -1,0 +1,14 @@
+# chat engine, TUI and web server
+rich
+prompt_toolkit
+fastapi
+uvicorn
+markdown
+# training / data / export (optional, needed to retrain)
+torch
+numpy
+sentencepiece
+datasets
+zstandard
+modal
+pytest

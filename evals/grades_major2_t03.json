@@ -1,0 +1,408 @@
+{
+ "model": "major2.cact (1.45B-token pretrain + SFT2, Q2 engine)",
+ "sampling": "temp 0.3, top-p 0.9, top-k 40, rep 1.15, seed 1234567",
+ "grader": "Claude, by reading; pass = every reply in the conversation on-topic, grammatical and sensible (plainly false facts fail). Judgement call, roughly +-5",
+ "pass_count": 53,
+ "grades": {
+  "1": {
+   "pass": false,
+   "note": "'Nice to meet you, Hello!' garbled greeting"
+  },
+  "2": {
+   "pass": true,
+   "note": ""
+  },
+  "3": {
+   "pass": true,
+   "note": ""
+  },
+  "4": {
+   "pass": true,
+   "note": ""
+  },
+  "5": {
+   "pass": false,
+   "note": "invents a backstory"
+  },
+  "6": {
+   "pass": true,
+   "note": ""
+  },
+  "7": {
+   "pass": true,
+   "note": ""
+  },
+  "8": {
+   "pass": true,
+   "note": ""
+  },
+  "9": {
+   "pass": false,
+   "note": "'fun day' to boredom"
+  },
+  "10": {
+   "pass": false,
+   "note": "ignores 'good night'"
+  },
+  "11": {
+   "pass": true,
+   "note": ""
+  },
+  "12": {
+   "pass": true,
+   "note": ""
+  },
+  "13": {
+   "pass": true,
+   "note": ""
+  },
+  "14": {
+   "pass": true,
+   "note": ""
+  },
+  "15": {
+   "pass": true,
+   "note": ""
+  },
+  "16": {
+   "pass": true,
+   "note": ""
+  },
+  "17": {
+   "pass": true,
+   "note": ""
+  },
+  "18": {
+   "pass": true,
+   "note": ""
+  },
+  "19": {
+   "pass": false,
+   "note": "asks a question instead of saying something nice"
+  },
+  "20": {
+   "pass": false,
+   "note": "not a farewell"
+  },
+  "21": {
+   "pass": true,
+   "note": ""
+  },
+  "22": {
+   "pass": false,
+   "note": "'looking forward to' for exam nerves"
+  },
+  "23": {
+   "pass": true,
+   "note": ""
+  },
+  "24": {
+   "pass": true,
+   "note": ""
+  },
+  "25": {
+   "pass": true,
+   "note": ""
+  },
+  "26": {
+   "pass": true,
+   "note": ""
+  },
+  "27": {
+   "pass": true,
+   "note": ""
+  },
+  "28": {
+   "pass": false,
+   "note": "'what did you do?' to missing family"
+  },
+  "29": {
+   "pass": true,
+   "note": ""
+  },
+  "30": {
+   "pass": false,
+   "note": "'what did you make?'"
+  },
+  "31": {
+   "pass": true,
+   "note": ""
+  },
+  "32": {
+   "pass": true,
+   "note": ""
+  },
+  "33": {
+   "pass": false,
+   "note": "garbled"
+  },
+  "34": {
+   "pass": true,
+   "note": ""
+  },
+  "35": {
+   "pass": false,
+   "note": "incomplete"
+  },
+  "36": {
+   "pass": false,
+   "note": "wrong"
+  },
+  "37": {
+   "pass": false,
+   "note": "wrong"
+  },
+  "38": {
+   "pass": true,
+   "note": ""
+  },
+  "39": {
+   "pass": false,
+   "note": "wrong"
+  },
+  "40": {
+   "pass": false,
+   "note": "wrong (four legs)"
+  },
+  "41": {
+   "pass": false,
+   "note": "wrong (Atlantic)"
+  },
+  "42": {
+   "pass": true,
+   "note": ""
+  },
+  "43": {
+   "pass": false,
+   "note": "wrong (planet)"
+  },
+  "44": {
+   "pass": false,
+   "note": "wrong (Benjamin Franklin)"
+  },
+  "45": {
+   "pass": false,
+   "note": "nonsense"
+  },
+  "46": {
+   "pass": false,
+   "note": "wrong (Jupiter)"
+  },
+  "47": {
+   "pass": false,
+   "note": "wrong"
+  },
+  "48": {
+   "pass": false,
+   "note": "wrong"
+  },
+  "49": {
+   "pass": false,
+   "note": "wrong"
+  },
+  "50": {
+   "pass": false,
+   "note": "wrong (meat)"
+  },
+  "51": {
+   "pass": false,
+   "note": "answers about the internet instead"
+  },
+  "52": {
+   "pass": false,
+   "note": "doesn't answer"
+  },
+  "53": {
+   "pass": false,
+   "note": "wrong"
+  },
+  "54": {
+   "pass": true,
+   "note": ""
+  },
+  "55": {
+   "pass": false,
+   "note": "wrong"
+  },
+  "56": {
+   "pass": false,
+   "note": "cloud computing, not clouds"
+  },
+  "57": {
+   "pass": true,
+   "note": ""
+  },
+  "58": {
+   "pass": false,
+   "note": "wrong"
+  },
+  "59": {
+   "pass": false,
+   "note": "wrong"
+  },
+  "60": {
+   "pass": true,
+   "note": ""
+  },
+  "61": {
+   "pass": true,
+   "note": ""
+  },
+  "62": {
+   "pass": true,
+   "note": ""
+  },
+  "63": {
+   "pass": false,
+   "note": "wrong"
+  },
+  "64": {
+   "pass": true,
+   "note": ""
+  },
+  "65": {
+   "pass": false,
+   "note": "wrong"
+  },
+  "66": {
+   "pass": true,
+   "note": ""
+  },
+  "67": {
+   "pass": false,
+   "note": "wrong"
+  },
+  "68": {
+   "pass": false,
+   "note": "wrong sense"
+  },
+  "69": {
+   "pass": false,
+   "note": "wrong"
+  },
+  "70": {
+   "pass": false,
+   "note": "wrong (1970s)"
+  },
+  "71": {
+   "pass": false,
+   "note": "no steps"
+  },
+  "72": {
+   "pass": true,
+   "note": ""
+  },
+  "73": {
+   "pass": true,
+   "note": ""
+  },
+  "74": {
+   "pass": true,
+   "note": ""
+  },
+  "75": {
+   "pass": true,
+   "note": ""
+  },
+  "76": {
+   "pass": true,
+   "note": ""
+  },
+  "77": {
+   "pass": true,
+   "note": ""
+  },
+  "78": {
+   "pass": true,
+   "note": ""
+  },
+  "79": {
+   "pass": true,
+   "note": ""
+  },
+  "80": {
+   "pass": true,
+   "note": ""
+  },
+  "81": {
+   "pass": false,
+   "note": "walk in the park in the rain"
+  },
+  "82": {
+   "pass": true,
+   "note": ""
+  },
+  "83": {
+   "pass": false,
+   "note": "bad advice"
+  },
+  "84": {
+   "pass": true,
+   "note": ""
+  },
+  "85": {
+   "pass": true,
+   "note": ""
+  },
+  "86": {
+   "pass": true,
+   "note": ""
+  },
+  "87": {
+   "pass": true,
+   "note": ""
+  },
+  "88": {
+   "pass": true,
+   "note": ""
+  },
+  "89": {
+   "pass": false,
+   "note": "non-answer"
+  },
+  "90": {
+   "pass": true,
+   "note": ""
+  },
+  "91": {
+   "pass": true,
+   "note": ""
+  },
+  "92": {
+   "pass": false,
+   "note": "owl and girl, not a mouse"
+  },
+  "93": {
+   "pass": false,
+   "note": "incoherent"
+  },
+  "94": {
+   "pass": false,
+   "note": "false (dogs 70 years)"
+  },
+  "95": {
+   "pass": true,
+   "note": ""
+  },
+  "96": {
+   "pass": true,
+   "note": ""
+  },
+  "97": {
+   "pass": false,
+   "note": "2nd turn false/odd"
+  },
+  "98": {
+   "pass": false,
+   "note": "2nd turn incoherent"
+  },
+  "99": {
+   "pass": true,
+   "note": ""
+  },
+  "100": {
+   "pass": false,
+   "note": "asks grade level instead of writing a note"
+  }
+ }
+}

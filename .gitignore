@@ -1,0 +1,9 @@
+.venv/
+build/
+runs/
+.cache/
+__pycache__/
+*.pyc
+*.pt
+.major_tui_history
+.nicegui_secret

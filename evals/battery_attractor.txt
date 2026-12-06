@@ -1,0 +1,91 @@
+# Attractor battery: the LAST user turn is never a greeting or an identity question, so a greeting / "how can I help" / "I'm Major" reply is a failure. '||' separates user turns.
+idk
+uh idk
+idk man
+dunno
+nm
+nothing much
+nothin
+hmm
+hmmm
+ok
+okay then
+k
+lol
+lmao
+haha
+yeah
+yea idk
+nah
+nope
+maybe
+i guess
+sure
+whatever
+meh
+eh
+fine
+alright
+cool
+nice
+true
+right
+interesting
+oh
+oh ok
+huh
+wait what
+what
+why
+really?
+for real?
+no way
+same
+fair enough
+makes sense
+i see
+got it
+thanks
+ty
+no thanks
+not really
+kinda
+sorta
+depends
+i dont know
+im not sure
+i dunno what to say
+im bored
+im tired
+im hungry
+i cant sleep
+just chilling
+just vibing
+not much u
+yo whats up||idk man
+yo whats up||idk man||uh idk
+hey||nothing much
+hey||nm just bored
+hi||im good||ok
+hi||im good||cool
+hello||fine||yeah
+how are you||meh
+tell me a joke||lol
+tell me a joke||haha ok
+tell me a joke||not funny
+whats the capital of france||ok cool
+whats the capital of france||nice
+write a two-line poem about the sea||ooo nice
+write a two-line poem about the sea||ok
+give me a tip||thx
+give me a tip||hmm ok
+i like pizza||me too
+i like pizza||what about you
+my day was fine||just fine
+what should i do today||idk
+what should i do today||idk man||hmm
+im sad||idk why
+im stressed||idk
+i got a new bike||yeah its red
+do you like music||ok
+who made you||oh ok

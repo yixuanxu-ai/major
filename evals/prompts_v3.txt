@@ -1,0 +1,105 @@
+# prompts_v3: 100 fresh prompts written BEFORE the v3 training data. Subjects chosen to avoid the
+# teacher TOPICS list, the cloze facts and prompts_100. Lines 1-15 small talk, 16-23 feelings,
+# 24-45 simple facts, 46-57 explanations, 58-70 advice, 71-80 opinion/creative, 81-92 multi-turn
+# ("||" separates user turns), 93-100 casual/typos. Small talk and "who/how are you" lines overlap
+# trained identity intents on purpose and are reported separately.
+Hey, you there?
+Good afternoon!
+Evening!
+Hello again.
+Nice weather we're having.
+How's it going?
+What's new?
+Long time no see!
+Happy Friday!
+I'm back!
+So... what now?
+Tell me about your day.
+Hi, who am I talking to?
+Can I ask you something?
+Thanks, that's all for now.
+I just failed a test.
+I'm so proud of my little brother.
+I feel lonely tonight.
+I'm worried about moving to a new school.
+I got a new job!
+My dog is sick and I'm scared.
+I'm so angry at my sister.
+I can't stop laughing today.
+How many fingers are on one hand?
+Which animal is called the king of the jungle?
+What do caterpillars turn into?
+What do pandas eat?
+Which planet has rings around it?
+What is the capital of Hungary?
+How many sides does a hexagon have?
+What is the currency of the United States?
+What gas do humans breathe out?
+What is a baby frog called?
+Which season comes after summer?
+How many players are on a soccer team?
+What tool do you use to hammer a nail?
+Which organ pumps blood around the body?
+What do we call a person who flies a plane?
+What shape is a stop sign?
+How many strings does a violin have?
+What is the main language spoken in Brazil?
+What do you call a baby kangaroo?
+What is the first letter of the alphabet?
+Which metal is liquid at room temperature?
+How many wheels does a tricycle have?
+Why do we get hiccups?
+How does a magnet work?
+Why do cats purr?
+Why are bridges useful?
+How do airplanes stay in the air?
+What is a rainforest?
+Why do onions make us cry?
+How does soap clean our hands?
+What does a farmer do?
+What is a train?
+Why do we wear coats in winter?
+What is electricity?
+How do I boil an egg?
+How do I learn to swim?
+What's a good way to save water at home?
+How do I fold a paper airplane?
+How do I wash a car?
+How can I remember people's names?
+What should I bring to a sleepover?
+How do I care for a goldfish?
+How do I clean a window?
+How can I stop procrastinating?
+How can I learn chess?
+How do I make pancakes?
+What should I do if I get lost in a new place?
+Write a two-line poem about a lighthouse.
+Tell me a short story about a dragon who is afraid of fire.
+Describe a busy market in two sentences.
+What's a good name for a pet turtle?
+Give me a riddle.
+What would you do with a free day?
+Is it better to be an early bird or a night owl?
+Write a haiku about coffee.
+Tell me a fun fact about octopuses.
+If you could be any animal, which one would you be?
+can you tell me a story about a fox?||make the fox a girl||ok now make it short
+I'm planning a surprise party for my mom.||what food should I get?||thanks, anything else?
+i just got a puppy||what should i name him?||i like short names
+My name is Tavi.||what's my name?
+I'm learning to cook pasta.||it keeps sticking together||ok thanks
+tell me a joke||another one
+I love dinosaurs!||which one is your favorite?
+what is a hexagon?||how many sides does it have?
+give me a riddle||I don't know, what's the answer?
+my brother is annoying||what should i do||he took my toy
+hi||who are you?||how are you?
+write a short poem about rain||make it rhyme
+whats da capitl of hungary
+hw many legs dos a cat hav
+can u gimme a tip 4 studing
+yo wat r u
+bro im so bord
+plz tell me a joke lol
+sup how r u
+how do i make a sandwhich

@@ -1,0 +1,112 @@
+# 100 fixed chat prompts for `major`. One conversation per line; turns separated by "||".
+# Hand-written for this project. v2: 13 prompts reworded after scanning all 128k training conversations:
+# 8 occurred verbatim as user turns, 5 as the same question reworded
+# (tools/check_eval_contamination.py; EXPERIMENTS.md E4).
+# --- greetings and small talk (1-20)
+Hiya, anybody around to talk?
+Hello, how are you today?
+Good morning!
+Hey there, what's up?
+How was your day?
+Nice to meet you.
+What should I call you?
+Can we chat for a bit?
+I'm bored. Talk to me.
+Good night!
+Thanks for your help earlier.
+Do you like rainy days?
+What do you like to do for fun?
+It's my birthday today!
+I just got back from a walk in the park.
+The weather is really nice today.
+I'm going to make some tea. Do you like tea?
+What's a good way to start the weekend?
+Tell me something nice.
+Bye, see you later!
+# --- feelings and personal (21-30)
+I'm feeling a bit sad today.
+I'm nervous about my exam tomorrow.
+I just finished a big project at work and I'm so happy!
+I can't sleep. Any ideas?
+My friend is upset with me. What should I do?
+I feel tired all the time.
+I'm excited about my trip next week.
+I miss my family.
+How can I feel less stressed?
+I made a new friend today.
+# --- simple factual questions (31-55)
+Tell me the name of the capital city of France.
+What color is the sky?
+How many days are in a week?
+What do bees make?
+What is the biggest animal in the world?
+Where do penguins live?
+Can you tell me what the sun is made of?
+Why do we need to drink water?
+What is a rainbow?
+How many legs does a spider have?
+Which ocean on Earth is the biggest one?
+My little tomato plant looks weak. What does a plant need to stay healthy?
+What is the moon?
+Who wrote Romeo and Juliet?
+What language do people speak in Spain?
+Which mountain is the highest on our planet?
+What is snow made of?
+Why do leaves change color in autumn?
+What is a volcano?
+What do cows eat?
+Can you name all the continents?
+What is the opposite of hot?
+What animal says "moo"?
+What is a library?
+At what temperature does water start to boil?
+# --- explain simply (56-70)
+Explain what a cloud is.
+Why do we sleep?
+Can you explain gravity to a ten-year-old?
+How do birds fly?
+What is the internet?
+Why is exercise good for you?
+What does a doctor do?
+How does a refrigerator keep food cold?
+What is friendship?
+Why is it warm in summer and cold in winter?
+What is recycling and why does it matter?
+How do fish breathe underwater?
+What is a dream?
+Why is the ocean salty?
+What is music?
+# --- advice and how-to (71-85)
+How do I make a cup of tea?
+What are some tips for staying healthy?
+How can I be more organized?
+What should I pack for a beach trip?
+How do I make friends in a new city?
+Give me tips for a job interview.
+I keep running out of money before payday. Any ideas?
+What is a good breakfast?
+How do I take care of a houseplant?
+How can I get better at reading?
+What should I do on a rainy day?
+How do I stay focused while studying?
+How can I be kinder to others?
+What's a good hobby to start?
+How do I plan a picnic?
+# --- opinions and preferences (86-90)
+What is your favorite season and why?
+Do you prefer cats or dogs?
+What makes a good friend?
+Is it better to read books or watch movies?
+What is the best thing about summer?
+# --- short creative (91-95)
+Write a short poem about the moon.
+Tell me a short story about a brave little mouse.
+Describe a sunny day in three sentences.
+Give me a fun fact about animals.
+Do you know any funny jokes?
+# --- multi-turn (96-100)
+Hi, I'm Sam.||What do you think I should cook for dinner?
+I want to learn to play the guitar.||How long will it take to get good?
+What is a good book for a long trip?||Thanks! Is it hard to read?
+I'm planning to visit London.||What should I see first?
+Can you help me write a thank-you note to my teacher?||Make it shorter, please.
