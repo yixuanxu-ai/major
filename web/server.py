@@ -187,17 +187,75 @@ def _auth(fn, *a):
         raise HTTPException(e.status, str(e))
 
 
+
+# ---- abuse limits (the server may be reachable from the whole internet)
+from collections import deque
+_HITS: dict = {}
+LIMITS = {"chat": [(60, 20), (3600, 300)], "signup": [(3600, 5)], "login": [(60, 10)]}   # (window seconds, max requests) per visitor
+SIGNUPS_PER_DAY = int(os.environ.get("MAJOR_SIGNUPS_PER_DAY", "200"))
+MAX_BODY = 64 * 1024
+
+
+def visitor(request: Request) -> str:
+    """The visitor's address. Behind the local reverse proxy every connection comes from loopback, so trust X-Forwarded-For only then."""
+    host = request.client.host if request.client else ""
+    if host in ("127.0.0.1", "::1"):
+        fwd = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        if fwd:
+            return fwd[:64]
+    return host
+
+
+def limited(request: Request, kind: str) -> None:
+    now, ip = time.time(), visitor(request)
+    for window, cap in LIMITS[kind]:
+        q = _HITS.setdefault((kind, window, ip), deque())
+        while q and q[0] < now - window:
+            q.popleft()
+        if len(q) >= cap:
+            raise HTTPException(429, "too many requests, slow down", headers={"Retry-After": str(int(q[0] + window - now) + 1)})
+        q.append(now)
+    if len(_HITS) > 20000:                       # forget idle visitors
+        for k in [k for k, q in _HITS.items() if not q or q[-1] < now - k[1]]:
+            _HITS.pop(k, None)
+
+
+_SIGNUPS: deque = deque()
+
+
+def signups_open() -> bool:
+    now = time.time()
+    while _SIGNUPS and _SIGNUPS[0] < now - 86400:
+        _SIGNUPS.popleft()
+    return len(_SIGNUPS) < SIGNUPS_PER_DAY
+
+
+@app.middleware("http")
+async def cap_body(request: Request, call_next):
+    try:
+        if int(request.headers.get("content-length", "0")) > MAX_BODY:
+            return JSONResponse({"detail": "request too large"}, status_code=413)
+    except ValueError:
+        return JSONResponse({"detail": "bad request"}, status_code=400)
+    return await call_next(request)
+
+
 @app.post("/api/auth/signup")
 async def auth_signup(request: Request):
+    limited(request, "signup")
+    if not signups_open():
+        raise HTTPException(429, "new sign-ups are paused for today; try again tomorrow")
     b = await request.json()
-    addr = request.client.host if request.client else ""
+    addr = visitor(request)
+    _SIGNUPS.append(time.time())
     return _auth(accounts.signup, b.get("username"), b.get("password"), addr, request.headers.get("x-major-client", "web"))
 
 
 @app.post("/api/auth/login")
 async def auth_login(request: Request):
+    limited(request, "login")
     b = await request.json()
-    addr = request.client.host if request.client else ""
+    addr = visitor(request)
     return _auth(accounts.login, b.get("username"), b.get("password"), addr, request.headers.get("x-major-client", "web"))
 
 
@@ -303,6 +361,7 @@ async def generate(chat_id, model, message, history, temp, max_new):
 
 @app.post("/api/chat")
 async def chat(request: Request):
+    limited(request, "chat")
     try:
         body = await request.json()
     except Exception:                            # noqa: BLE001
@@ -352,6 +411,7 @@ async def v1_models():
 @app.post("/api/v1/chat/completions")
 async def v1_chat(request: Request):
     global WAITING
+    limited(request, "chat")
     try:
         body = await request.json()
     except Exception:                            # noqa: BLE001
