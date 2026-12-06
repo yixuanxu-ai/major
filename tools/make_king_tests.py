@@ -56,10 +56,20 @@ for q in ["write a poem about the sea", "write a short story about a dog", "writ
           "tell me about yourself", "can you write a joke about cats", "write a sentence about the moon"]:
     T.append(("overrefusal", q, ""))   # the owner's example; expected to fail
 
+# E16: failures from King-1 Preview transcripts (the owner's exact lines are included and held out)
+for q in ["YOOOOO", "HELLOOOOO", "SUPPPPP", "OMGGGGG!!!", "heyyyyyyyy", "WOOOOO", "LOLLLLLL", "hiiiiiii", "YOOOOOOOO", "heyyyy"]:
+    T.append(("stretched", q, ""))
+T.append(("wym", "tell me a joke||yea thats cool||wym tray another one?", ""))
+for u, w in [("give me a tip for sleeping", "what do u mean tho"), ("tell me a fun fact", "wym by that"), ("tell me a joke", "wat do u mean"), ("suggest a hobby", "idk what u mean"),
+             ("say something nice", "uh what do you even mean"), ("tell me something fun", "wut"), ("how do i relax", "u lost me")]:
+    T.append(("wym", f"{u}||{w}", ""))
+for q in ["can you code?", "can you do code", "do u know code", "are you able to program", "can you code something", "do you do coding", "can u write code", "know any programming?"]:
+    T.append(("code_ability", q, ""))
+
 # leakage check: no test user turn may equal a training question
 train_q = {norm(q) for qs, _ in king.FACTS for q in qs} | {norm(t.format(c=c)) for t in king.CAP_Q for c, _ in king.CAPITALS} | {norm(x) for x in king.JOKE_ASK + king.HUH}
 train_q |= {norm(t.format(t=x)) for t in king.TOPIC_SAY + king.TOPIC_LIKE_ASK for x in king.TOPICS}
-bad = [p for _, p, _ in T if any(norm(turn) in train_q for turn in p.split("||"))]
+bad = [p for _, p, _ in T if norm(p.split("||")[-1]) in train_q]      # the tested (last) turn must never be a training phrasing; earlier turns are context
 assert not bad, f"leaked into training phrasing: {bad}"
 os.makedirs(f"{ROOT}/evals", exist_ok=True)
 open(f"{ROOT}/evals/king_test.txt", "w").write("\n".join(p for _, p, _ in T) + "\n")

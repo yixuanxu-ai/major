@@ -141,6 +141,8 @@ SOURCES = {s.name: s for s in [
            extract="none", notes="accepting offers, bored suggestions, guessing games, varied food follow-ups, teasing greetings"),
     Source("chat_longctx", ("generated",), "chat", 0.0, 100,
            extract="none", notes="fact early, 3-11 natural exchanges, then recall (window 512)"),
+    Source("chat_kfix", ("generated:major/kfix.py",), "chat", 0.0, 100,
+           extract="none", notes="stretched/shouted greetings get friendly replies (contrast to the mash repair), 'wym' clarifications, 'can you code?' declines"),
     Source("chat_longctx2", ("generated",), "chat", 0.0, 100,
            extract="none", notes="fact early, 10-24 natural exchanges (up to 1,000 tokens), then recall (window 1024)"),
     Source("chat_kjokes", ("generated:major/king.py",), "chat", 0.0, 100,

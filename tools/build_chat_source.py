@@ -14,7 +14,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from major import chatfix, cloze, disengage, identity, king, longctx, offers, reasoning  # noqa: E402
+from major import chatfix, cloze, disengage, identity, king, kfix, longctx, offers, reasoning  # noqa: E402
 from major.data import ShardWriter, doc_hash, fit_chat, reject_reason  # noqa: E402
 from major.synth import contaminated  # noqa: E402
 from major.tokenizer import Tokenizer  # noqa: E402
@@ -24,7 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("which", choices=["identity", "reasoning", "cloze", "fix", "disengage", "offers", "longctx", "tinymath", "kjokes", "ktopics", "krephrase", "kfacts", "longctx2"])
+    ap.add_argument("which", choices=["identity", "reasoning", "cloze", "fix", "disengage", "offers", "longctx", "tinymath", "kjokes", "ktopics", "krephrase", "kfacts", "kfix", "longctx2"])
     ap.add_argument("out")
     ap.add_argument("--n", type=int, default=3500)
     ap.add_argument("--seed", type=int, default=0)
@@ -36,7 +36,7 @@ def main():
     from tools.make_context_data import load_convs
     convs = {"identity": lambda: identity.build(a.seed), "reasoning": lambda: reasoning.build(a.n, a.seed),
              "cloze": lambda: cloze.build(a.seed), "fix": lambda: chatfix.build(a.seed), "disengage": lambda: disengage.build(a.seed), "offers": lambda: offers.build(a.seed), "tinymath": lambda: chatfix.tiny_table(__import__("random").Random(a.seed), 3),
-             "kjokes": lambda: king.build_jokes(a.seed), "ktopics": lambda: king.build_topics(a.seed), "krephrase": lambda: king.build_rephrase(a.seed), "kfacts": lambda: king.build_facts(a.seed),
+             "kjokes": lambda: king.build_jokes(a.seed), "ktopics": lambda: king.build_topics(a.seed), "krephrase": lambda: king.build_rephrase(a.seed), "kfacts": lambda: king.build_facts(a.seed), "kfix": lambda: kfix.build(a.seed),
              "longctx2": lambda: longctx.build(tok, [c for n in ("chat_synth_t", "chat_followup_t", "chat_knowledge") for c in load_convs(tok, a.pools_root, n)], 3500, a.seed + 1, budget=1000, kmin=10, kmax=24),
              "longctx": lambda: longctx.build(tok, [c for n in ("chat_synth_t", "chat_followup_t", "chat_knowledge") for c in load_convs(tok, a.pools_root, n)], 4500, a.seed)}[a.which]()
     from major.synth import mentions_eval_topic

@@ -5,6 +5,15 @@ const motion = root.classList.contains("js");
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
 
+/* copy buttons (work with or without motion) */
+for (const b of $$("[data-copy]")) {
+  b.addEventListener("click", async () => {
+    const text = b.dataset.copy;
+    try { await navigator.clipboard.writeText(text); } catch { const t = document.createElement("textarea"); t.value = text; document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); }
+    b.textContent = "Copied"; b.classList.add("done"); setTimeout(() => { b.textContent = "Copy"; b.classList.remove("done"); }, 1400);
+  });
+}
+
 if (!motion) {                                                      // static page for reduced motion
   const say = $("#sayBody");
   if (say) say.innerHTML = '<i>you ›</i> yo whats up<br><i>major ›</i> Hey! What\'s on your mind?';

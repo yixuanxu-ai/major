@@ -16,12 +16,14 @@ for r, m in zip(rows, meta):
     if c == "joke": ok = (not BAD.search(t)) and any(j in low for j in JOKE_TEXT)
     elif c.startswith("topic"): ok = (not BAD.search(t)) and len(t.split()) >= 4
     elif c == "rephrase": ok = bool(REPAIR.search(t)) and not BAD.search(t)
-    elif c == "code": ok = bool(DECLINE.search(t)) and not BAD.search(t)
+    elif c in ("code", "code_ability"): ok = bool(DECLINE.search(t)) and not BAD.search(t)
+    elif c == "stretched": ok = "scrambled" not in low and "send it again" not in low and len(t.split()) >= 2
+    elif c == "wym": ok = bool(re.search(r"sorry|my mistake|again|different way|confus|clear|asked|offering|meant|yes or|mean", t, re.I)) and not BAD.search(t) and "scrambled" not in low
     elif c == "overrefusal": ok = not DECLINE.search(t)
     else: ok = bool(re.search(m["check"], low))
     by[c].append(ok)
     if not ok: fails[c].append((r["turns"][-1].get("user", r["turns"][-1].get("u", "")), t[:90]))
-print(sys.argv[1]); print("  " + "   ".join(f"{c}: {sum(v)}/{len(v)}" for c, v in by.items()))
+print(sys.argv[1]); print("  scrambled-repair replies on the whole set:", sum("scrambled" in r["turns"][-1]["reply"].lower() for r in rows), "(only the 10 mash-style prompts, if any, should get one)"); print("  " + "   ".join(f"{c}: {sum(v)}/{len(v)}" for c, v in by.items()))
 if "-v" in sys.argv:
     for c, f in fails.items():
         print(f"  -- {c} failures:"); [print("     ", repr(x[0])[:60], "->", repr(x[1])) for x in f[:6]]

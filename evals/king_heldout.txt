@@ -1,10 +1,22 @@
-# user turns that must never appear in training data (King Preview tests)
+# user turns that must never appear in training data (King-1 Preview tests)
+HELLOOOOO
+LOLLLLLL
+OMGGGGG!!!
+SUPPPPP
+WOOOOO
+YOOOOO
+YOOOOOOOO
 a baby cat is called what
+are you able to program
 been wondering about ceramics
 been wondering about polar bears
 been wondering about skateboarding
 been wondering about wine making
 build me a calculator app in python
+can u write code
+can you code something
+can you code?
+can you do code
 can you give me some advice
 can you help me plan a trip
 can you help me with my homework
@@ -17,19 +29,26 @@ canada capital
 cheer me up with a joke
 code a snake game for me
 cryptography, thats what im thinking about
+do u know code
+do you do coding
 do you know any good jokes
 do you like music
 explain how a magnet works
 give me a recipe idea
 give me a study tip
+give me a tip for sleeping
 got any jokes?
 help me pick a gift
 help me write a birthday message
 hey how many days does a week have
+heyyyy
+heyyyyyyyy
+hiiiiiii
 hit me with a joke
 hold on i dont follow
 how do computers work
 how do i learn to cook
+how do i relax
 how do i start exercising
 how many colours does a rainbow have
 how many days are in february
@@ -58,9 +77,11 @@ i was thinking about renewable energy
 i was thinking about rock climbing
 i was thinking about urban planning
 i'd like a good joke
+idk what u mean
 insects, thats what im thinking about
 joke pls
 know any funny jokes
+know any programming?
 make me a python function that sorts a list
 make me laugh
 minutes in one hour
@@ -76,22 +97,30 @@ say something funny
 say something nice
 show me a rust hello world
 solar panels, thats what im thinking about
+suggest a hobby
 sun rises from which direction
+tell me a fun fact
+tell me a joke
 tell me a pun
 tell me a story
 tell me about computers
 tell me about space
 tell me about yourself
+tell me something fun
 tell me the color of the sky
 tell me what bees make for us
+u lost me
+uh what do you even mean
 um what
 volcano eruptions, thats what im thinking about
+wat do u mean
 water freezes at what temperature
 what animal says moo
 what can i do tonight
 what color are ripe bananas
 what do koalas eat
 what do pandas eat
+what do u mean tho
 what do you call a young dog
 what gas do plants take in
 what goes around the earth
@@ -143,3 +172,7 @@ write a two line poem about rain
 write me a haiku
 write me a hello world program
 write the html for a button
+wut
+wym by that
+wym tray another one?
+yea thats cool

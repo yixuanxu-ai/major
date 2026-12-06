@@ -23,6 +23,7 @@
     <nav class="links">
       <a href="#specs">Specs</a>
       <a href="#how">How it works</a>
+      <a href="#terminal">Terminal</a>
       <a href="#honest">Limits</a>
       <a href="api/">API</a>
       <a href="paper/">Paper</a>
@@ -54,6 +55,25 @@
       <div class="card rvy"><div class="n">01</div><h3>Pretrained from scratch</h3><p>Web text, stories and encyclopedia pages teach it English. No larger model's weights are used.</p></div>
       <div class="card rvy"><div class="n">02</div><h3>Trained to be tiny</h3><p>Weights are trained in 2 bits from the start, so compressing them costs little quality.</p></div>
       <div class="card rvy"><div class="n">03</div><h3>Taught to chat</h3><p>A final stage on short conversations gives it a name, manners and the habit of answering questions.</p></div>
+    </div>
+  </div></section>
+
+  <section id="terminal"><div class="wrap">
+    <div class="eyebrow rvy">Terminal</div>
+    <h2 data-split data-view>Chat from your terminal.</h2>
+    <p class="lede rvy">A full-screen chat app that redraws when you resize the window. Pick a theme, scroll back through the conversation with the mouse wheel or arrow keys, press <code>/</code> for commands, and resume saved chats. It needs a free account, the same one as the website.</p>
+    <div class="term" data-stagger>
+      <div class="term-box rvy">
+        <div class="term-h mono"><span>install</span><button class="copy mono" type="button" data-copy="pip install major-chat">Copy</button></div>
+        <pre class="mono"><span class="p">$</span> pip install major-chat</pre>
+        <div class="term-h mono"><span>run</span><button class="copy mono" type="button" data-copy="major-chat">Copy</button></div>
+        <pre class="mono"><span class="p">$</span> major-chat</pre>
+      </div>
+      <div class="term-side rvy">
+        <h4>Needs</h4><p>Python 3.9 or newer and a colour terminal. Tested on macOS and Linux; Windows should work but is untested.</p>
+        <h4>From source</h4><p>Clone <a href="https://github.com/yixuanxu-ai/major">the repository</a> and run <code>./install_tui.sh</code>. It also builds the local engine if you have the model file.</p>
+        <h4>Inside the app</h4><p><code>/model</code> <code>/theme</code> <code>/resume</code> <code>/new</code> <code>/length</code> <code>/mouse</code> <code>/help</code></p>
+      </div>
     </div>
   </div></section>
 
