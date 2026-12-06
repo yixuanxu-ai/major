@@ -321,3 +321,42 @@ def synth_run(n: int = 8000, teacher: str = "Qwen/Qwen2.5-7B-Instruct", gpu: str
     _ledger({"kind": "synth", "gpu": gpu, "n": n, "seconds": r.get("seconds"),
              "cost": r.get("cost")})
     print(json.dumps(r, indent=1))
+
+
+# --------------------------------------------- benchmark Major against other small models (zero-shot, one protocol)
+
+bench_image = (
+    modal.Image.debian_slim(python_version="3.12")
+    .pip_install("torch==2.15.0", "numpy", "sentencepiece", "datasets", "zstandard", "huggingface_hub", "transformers", "accelerate")
+    .env({"HF_HUB_DISABLE_PROGRESS_BARS": "1", "TOKENIZERS_PARALLELISM": "false"})
+    .add_local_dir("assets/needle2/tokenizer", "/root/assets/needle2/tokenizer")
+    .add_local_python_source("major")
+    .add_local_file("tools/bench_lm.py", "/root/tools/bench_lm.py")
+)
+
+
+@app.function(image=bench_image, volumes={"/vol": VOL}, gpu="L4", timeout=3 * 3600)
+def lm_bench(hf: str, majors: str, tasks: str, gpu: str = "L4"):
+    """hf: comma list of HF ids. majors: comma list name=/vol/runs/.../ckpt.pt. Writes /vol/runs/bench/results.json."""
+    import subprocess
+    t0 = time.time()
+    VOL.reload()
+    os.makedirs("/vol/runs/bench", exist_ok=True)
+    cmd = ["python", "/root/tools/bench_lm.py", "--tasks", tasks, "--out", "/vol/runs/bench/results.json", "--bs", "64"]
+    for m in filter(None, hf.split(",")):
+        cmd += ["--hf", m]
+    for m in filter(None, majors.split(",")):
+        cmd += ["--major", m]
+    r = subprocess.run(cmd, cwd="/root", env={**os.environ, "PYTHONPATH": "/root"})
+    VOL.commit()
+    s = time.time() - t0
+    return {"rc": r.returncode, "seconds": s, "cost": _cost(s, gpu)}
+
+
+@app.local_entrypoint()
+def bench_models(hf: str = "openai-community/gpt2,EleutherAI/pythia-160m,HuggingFaceTB/SmolLM2-135M,LiquidAI/LFM2-350M,Qwen/Qwen2.5-0.5B",
+                 majors: str = "major-base=/vol/runs/m45_pt3/latest.pt,major-v2=/vol/runs/m45_sft2/latest.pt,major-v4=/vol/runs/m45_sft5a/latest.pt",
+                 tasks: str = "arc_easy,arc_challenge,piqa,hellaswag"):
+    r = lm_bench.remote(hf, majors, tasks)
+    _ledger({"kind": "bench", "gpu": "L4", **r})
+    print(json.dumps(r, indent=1))

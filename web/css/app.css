@@ -258,3 +258,29 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.35)}
 .reason .rl{font:500 10px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--faint);margin-bottom:7px}
 .reason .rt{font:13px/1.65 var(--mono);color:var(--mute);white-space:pre-wrap;overflow-wrap:anywhere}
 .ans p:first-child{margin-top:0}
+
+/* ───── start screen: a plain "How can I help?" ───── */
+.hero.simple{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:calc(100dvh - 300px);padding:0 0 30px}
+.hero.simple .logo-mark{color:#fff;animation:markin .9s var(--ease) both}
+.hero.simple .logo-mark svg{width:46px;height:auto;display:block;overflow:visible}
+.hero.simple .greet{font-size:clamp(24px,4vw,32px);font-weight:600;letter-spacing:-.02em;margin:22px 0 26px;animation:rise .7s .1s var(--ease) both}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:640px}
+.chip{border:1px solid var(--line2);padding:10px 16px;border-radius:3px;font-size:14px;color:var(--ink2);background:none;transition:color .2s,border-color .2s,background .2s;animation:rise .6s var(--ease) both;animation-delay:calc(.2s + var(--i,0) * 70ms)}
+.chip:hover{color:#fff;border-color:#fff;background:var(--s1)}
+.hero.simple.quick .logo-mark,.hero.simple.quick .greet,.hero.simple.quick .chip{animation-duration:.3s;animation-delay:0s}
+
+/* ───── account dialog ───── */
+.auth-back{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:60;animation:fade .2s both}
+.auth{position:fixed;inset:0;margin:auto;height:max-content;max-height:94vh;overflow:auto;width:min(390px,92vw);background:#0a0a0a;border:1px solid var(--line2);border-radius:4px;padding:22px 22px 20px;z-index:61;display:flex;flex-direction:column;gap:7px;animation:rise .35s var(--ease) both}
+.auth[hidden],.auth-back[hidden]{display:none}
+.auth-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
+.auth-h h2{font-size:19px;font-weight:600;letter-spacing:-.01em}
+.auth .hint{margin:0 0 8px}
+.auth label{font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-top:6px}
+.auth input{background:#000;border:1px solid var(--line2);border-radius:3px;color:#fff;font:15px var(--sans);padding:11px 12px;outline:none;transition:border-color .15s}
+.auth input:focus{border-color:#fff}
+.auth-err{min-height:18px;margin:4px 0 0;font-size:13px;color:var(--bad)}
+.auth-go{background:#fff;color:#000;border-radius:3px;padding:12px;font-weight:600;font-size:14.5px;transition:opacity .15s}
+.auth-go:hover{opacity:.88}.auth-go:disabled{opacity:.5;cursor:default}
+.auth-switch{margin:8px 0 0;font-size:13.5px;color:var(--mute);text-align:center}
+.linkish{background:none;border:0;color:#fff;text-decoration:underline;text-underline-offset:3px;padding:0;font:inherit;cursor:pointer}

@@ -6,12 +6,12 @@ import { format, renderReply, splitReply } from "./format.js";
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
 const S = store.get();
-const ui = { chat: null, busy: false, ctrl: null, models: [], stick: true, intro: true, listAnim: true, health: null };
+const ui = { chat: null, busy: false, ctrl: null, models: [], stick: true, intro: true, listAnim: true, health: null, user: "", syncing: false };
 const mobile = matchMedia("(max-width: 860px)");
 let LOGO = "", MARK = "";
 
-const STARTERS = ["Who are you?", "yo whats up", "Write a two-line poem about the sea", "Explain how a magnet works"];
-const SPECS = [["43.4M", "parameters"], ["2-bit", "weights"], ["13.2 MB", "model file"], ["256", "context"], ["ESP32-S3", "target chip"]];
+const STARTERS = ["Explain how a magnet works", "Write a two-line poem about the sea", "Give me a tip for studying", "Tell me a fun fact"];
+const MODEL = "major-1";
 
 /* ───────── small helpers ───────── */
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -48,7 +48,7 @@ function renderChats() {
   box.classList.toggle("still", !ui.listAnim);
   const chats = [...S.chats].sort((a, b) => b.updated - a.updated);
   $("chatCount").textContent = chats.length ? String(chats.length).padStart(2, "0") : "";
-  if (!chats.length) { box.append(el("p", "empty-list", "No chats yet. Start one below; it stays in this browser.")); return; }
+  if (!chats.length) { box.append(el("p", "empty-list", ui.user ? "No chats yet. Your chats are saved to your account." : "No chats yet. Sign in to keep your chats.")); return; }
   let last = "", i = 0;
   for (const c of chats) {
     const g = dayKey(c.updated);
@@ -69,7 +69,6 @@ function renderChats() {
 function openChat(id) {
   if (ui.busy) return toast("Wait for the reply, or press Stop.");
   ui.chat = id; ui.stick = true;
-  const c = current(); if (c && c.model && ui.models.some((m) => m.id === c.model)) setModel(c.model, true);
   renderChats(); renderThread();
   if (mobile.matches) setSide(false);
 }
@@ -80,26 +79,20 @@ function newChat() {
 }
 function deleteChat(id) {
   if (ui.busy && ui.chat === id) return toast("Stop the reply first.");
-  store.remove(id);
+  store.remove(id); if (ui.user) api.deleteChat(id).catch(() => {});
   if (ui.chat === id) { ui.chat = null; renderThread(); }
   renderChats();
 }
 
-/* ───────── model menu ───────── */
-function setModel(id, silent) {
-  S.model = id; store.save(); $("modelName").textContent = id;
-  const c = current(); if (c) c.model = id;
-  for (const o of $("modelMenu").children) o.setAttribute("aria-selected", String(o.dataset.id === id));
-  if (!silent && c && c.turns.length) toast(`Switched to ${id}. The conversation carries over.`);
-}
+/* ───────── model menu (one model today: major-1) ───────── */
 function buildModelMenu() {
   const m = $("modelMenu"); m.innerHTML = "";
   for (const mod of ui.models) {
     const o = el("div", "opt");
-    o.dataset.id = mod.id; o.setAttribute("role", "option"); o.tabIndex = 0;
+    o.dataset.id = mod.id; o.setAttribute("role", "option"); o.setAttribute("aria-selected", String(mod.id === MODEL)); o.tabIndex = 0;
     o.innerHTML = `<span class="n"></span><span class="s">${mod.size_mb} MB</span><span class="d"></span><i class="tick"></i>`;
-    o.querySelector(".n").textContent = mod.label; o.querySelector(".d").textContent = mod.desc;
-    const pick = () => { setModel(mod.id); toggleMenu(false); };
+    o.querySelector(".n").textContent = mod.id; o.querySelector(".d").textContent = mod.desc;
+    const pick = () => toggleMenu(false);
     o.addEventListener("click", pick); o.addEventListener("keydown", (e) => { if (e.key === "Enter") pick(); });
     m.append(o);
   }
@@ -113,20 +106,16 @@ document.addEventListener("click", (e) => { if (!$("modelMenu").hidden && !$("mo
 
 /* ───────── thread rendering ───────── */
 function hero() {
-  const h = el("div", "hero" + (ui.intro ? "" : " quick"));
-  const logo = el("div", "logo", LOGO); logo.setAttribute("role", "img"); logo.setAttribute("aria-label", "Major 1");
-  const tag = el("p", "tag", "A language model with <b>43 million parameters</b> and 2-bit weights, small enough to run on a microcontroller. Ask it something.");
-  const specs = el("div", "specs");
-  SPECS.forEach(([v, k], i) => { const s = el("div", "spec"); s.style.setProperty("--i", i); s.innerHTML = `<div class="v">${v}</div><div class="k">${k}</div>`; specs.append(s); });
-  const st = el("div", "starters", `<h3>Try</h3>`);
+  const h = el("div", "hero simple" + (ui.intro ? "" : " quick"));
+  const mark = el("div", "logo-mark", MARK); mark.setAttribute("role", "img"); mark.setAttribute("aria-label", "Major");
+  const title = el("h2", "greet", "How can I help?");
+  const st = el("div", "chips");
   STARTERS.forEach((t, i) => {
-    const b = el("button", "start"); b.type = "button"; b.style.setProperty("--i", i);
-    b.innerHTML = `<span class="n">${String(i + 1).padStart(2, "0")}</span><span class="tx"></span><span class="ar">${icons.arrow}</span>`;
-    b.querySelector(".tx").textContent = t;
+    const b = el("button", "chip"); b.type = "button"; b.style.setProperty("--i", i); b.textContent = t;
     b.addEventListener("click", () => send(t));
     st.append(b);
   });
-  h.append(logo, tag, specs, st);
+  h.append(mark, title, st);
   ui.intro = false;
   return h;
 }
@@ -152,9 +141,9 @@ function fillMeta(mt, text, meta, isLast, turn) {
   mt.innerHTML = "";
   if (meta?.tokens) {
     const tps = meta.ms ? Math.round(meta.tokens * 1000 / meta.ms) : 0;
-    const s = el("span"); s.textContent = [`${meta.tokens} tokens`, tps ? `${tps} tok/s` : "", meta.model].filter(Boolean).join(" · ");
+    const s = el("span"); s.textContent = [`${meta.tokens} tokens`, tps ? `${tps} tok/s` : ""].filter(Boolean).join(" · ");
     mt.append(s);
-  } else if (meta?.stopped) { const s = el("span"); s.textContent = `stopped · ${meta.model || ""}`; mt.append(s); }
+  } else if (meta?.stopped) { const s = el("span"); s.textContent = "stopped"; mt.append(s); }
   const acts = el("div", "acts");
   const copy = el("button", "act", icons.copy); copy.title = "Copy"; copy.setAttribute("aria-label", "Copy reply");
   copy.addEventListener("click", async () => {
@@ -195,9 +184,9 @@ async function send(raw) {
   const text = (raw ?? $("input").value).trim();
   if (!text || !ui.models.length) return;
   let chat = current();
-  if (!chat) { chat = store.newChat(S.model); ui.chat = chat.id; $("thread").innerHTML = ""; }
+  if (!chat) { chat = store.newChat(MODEL); ui.chat = chat.id; $("thread").innerHTML = ""; }
   else if (!chat.turns.length) $("thread").innerHTML = "";
-  chat.model = S.model;
+  chat.model = MODEL;
   if (!chat.turns.length) chat.title = text.slice(0, 44);
   $("input").value = ""; autosize();
 
@@ -213,7 +202,7 @@ async function send(raw) {
   const caret = el("span", "caret");
   let acc = "", stats = null, errMsg = "", stopped = false, started = false;
   ui.ctrl = new AbortController();
-  const payload = { chat_id: chat.id, model: S.model, temp: S.settings.temp, max_new: S.settings.max_new,
+  const payload = { chat_id: chat.id, model: MODEL, temp: S.settings.temp, max_new: S.settings.max_new,
     history: chat.turns.map((t) => [t.u, t.a]), message: text };
   try {
     await api.stream(payload, (ev) => {
@@ -237,12 +226,12 @@ async function send(raw) {
   else body.replaceChildren(renderReply(acc, null));
 
   if (acc && !errMsg) {
-    const m = { ...(stats || { stopped: true }), model: S.model };
+    const m = { ...(stats || { stopped: true }) };
     chat.turns.push({ u: text, a: acc, meta: m }); chat.updated = Date.now();
     fillMeta(meta, acc, m, true, bot.t); bot.t.classList.add("last");
     if (stats?.ms) $("speed").textContent = `${Math.round(stats.tokens * 1000 / stats.ms)} tok/s`;
   }
-  store.save(); setBusy(false); renderChats(); toBottom(); if (!mobile.matches) $("input").focus();
+  store.save(); pushChat(chat); setBusy(false); renderChats(); toBottom(); if (!mobile.matches) $("input").focus();
 }
 function regenerate() {
   if (ui.busy) return;
@@ -285,8 +274,69 @@ $("exportChat").addEventListener("click", () => {
 });
 $("clearAll").addEventListener("click", () => {
   if (!S.chats.length) return toast("No chats to delete.");
-  if (!confirm("Delete all chats in this browser?")) return;
-  store.clearAll(); ui.chat = null; renderChats(); renderThread(); sheet(false);
+  if (!confirm(ui.user ? "Delete all chats, including the ones saved to your account?" : "Delete all chats in this browser?")) return;
+  store.clearAll(); if (ui.user) api.deleteAllChats().catch(() => {}); ui.chat = null; renderChats(); renderThread(); sheet(false);
+});
+
+/* ───────── account: sign in, sync ───────── */
+const toDoc = (c) => ({ id: c.id, title: c.title, model: MODEL, created: c.created || c.updated, updated: c.updated,
+  turns: c.turns.map((t) => ({ u: t.u, a: t.a, meta: { tokens: t.meta?.tokens, ms: t.meta?.ms } })) });
+function pushChat(c) {
+  if (!ui.user || !c || !c.turns.length) return;
+  api.putChat(toDoc(c)).catch((e) => { if (e.status === 409 || e.status === 413) toast(e.message); });
+}
+async function syncFromServer() {
+  if (!ui.user || ui.syncing) return;
+  ui.syncing = true;
+  try {
+    const remote = await api.listChats();
+    const local = new Map(S.chats.map((c) => [c.id, c]));
+    for (const r of remote) {
+      const l = local.get(r.id);
+      if (!l || (r.updated || 0) > (l.updated || 0)) {
+        const doc = { id: r.id, title: r.title || "Chat", model: MODEL, created: r.created, updated: r.updated || Date.now(), turns: (r.turns || []).map((t) => ({ u: t.u, a: t.a, meta: t.meta || {} })) };
+        if (l) Object.assign(l, doc); else S.chats.push(doc);
+      }
+    }
+    const have = new Set(remote.map((r) => r.id));
+    for (const c of S.chats) { const r = remote.find((x) => x.id === c.id); if (c.turns.length && (!have.has(c.id) || (c.updated || 0) > (r.updated || 0))) pushChat(c); }
+    store.save(); renderChats(); if (ui.chat && !current()) { ui.chat = null; renderThread(); }
+  } catch (e) { if (e.status !== 401) toast("Could not sync your chats."); } finally { ui.syncing = false; }
+}
+function renderAcct() {
+  const b = $("acct");
+  b.innerHTML = `<span></span>${icons.user || ""}`; b.firstChild.textContent = ui.user || "Sign in";
+  b.title = ui.user ? "Signed in. Click to sign out." : "Sign in to save your chats";
+  $("dataHint").textContent = ui.user ? "Your chats are saved to your account." : "Chats are stored in this browser. Sign in to save them to an account.";
+}
+let authMode = "in";
+function authShow(open, mode) {
+  if (mode) authMode = mode;
+  const up = authMode === "up";
+  $("auth").hidden = $("authBack").hidden = !open; if (!open) return;
+  $("authTitle").textContent = up ? "Create an account" : "Sign in";
+  $("authSub").textContent = up ? "Pick a username and a password. There is no email, so a lost password cannot be recovered." : "Sign in to save your chats and open them on any device.";
+  $("authGo").textContent = up ? "Create account" : "Sign in";
+  $("authAsk").textContent = up ? "Already have an account?" : "No account?"; $("authToggle").textContent = up ? "Sign in" : "Create one";
+  $("authPass").autocomplete = up ? "new-password" : "current-password"; $("authErr").textContent = "";
+  setTimeout(() => $("authUser").focus(), 30);
+}
+$("authToggle").addEventListener("click", () => authShow(true, authMode === "in" ? "up" : "in"));
+$("authClose").addEventListener("click", () => authShow(false));
+$("authBack").addEventListener("click", () => authShow(false));
+$("auth").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const go = $("authGo"); go.disabled = true; $("authErr").textContent = "";
+  try {
+    const name = await (authMode === "up" ? api.signup : api.login)($("authUser").value.trim(), $("authPass").value);
+    ui.user = name; $("authPass").value = ""; authShow(false); renderAcct(); toast(`Signed in as ${name}`); await syncFromServer();
+  } catch (err) { $("authErr").textContent = err.message || "Something went wrong."; }
+  go.disabled = false;
+});
+$("acct").addEventListener("click", async () => {
+  if (!ui.user) return authShow(true, "in");
+  if (!confirm(`Sign out of ${ui.user}? Your chats stay saved on your account.`)) return;
+  await api.logout(); ui.user = ""; store.clearAll(); ui.chat = null; renderAcct(); renderChats(); renderThread();
 });
 
 /* ───────── status, shortcuts, boot ───────── */
@@ -303,7 +353,7 @@ document.addEventListener("keydown", (e) => {
   if (mod && e.key.toLowerCase() === "k") { e.preventDefault(); newChat(); }
   else if (mod && e.key.toLowerCase() === "b") { e.preventDefault(); setSide(!S.side); }
   else if (e.key === "/" && document.activeElement === document.body) { e.preventDefault(); input.focus(); }
-  else if (e.key === "Escape") { toggleMenu(false); sheet(false); }
+  else if (e.key === "Escape") { toggleMenu(false); sheet(false); authShow(false); }
 });
 $("newChat").addEventListener("click", newChat);
 $("sideClose").addEventListener("click", () => setSide(false));
@@ -313,20 +363,20 @@ $("scrim").addEventListener("click", () => setSide(false));
 (async function boot() {
   $("sideClose").innerHTML = icons.sideClose; $("sideOpen").innerHTML = icons.sideOpen;
   $("openSettings").innerHTML = "<span>Settings</span>" + icons.settings; $("sheetClose").innerHTML = icons.x; $("jump").innerHTML = icons.down;
-  $("send").innerHTML = icons.send;
+  $("send").innerHTML = icons.send; $("authClose").innerHTML = icons.x;
   setSide(mobile.matches ? false : S.side !== false);
   renderChats();                                      // the shell paints immediately; the hero waits for the logo
   try {
-    [LOGO, MARK] = await Promise.all([fetch("assets/logo/wordmark.svg").then((r) => r.text()), fetch("assets/logo/mark-parts.svg").then((r) => r.text())]);
+    [LOGO, MARK] = await Promise.all([fetch("assets/logo/wordmark-major.svg").then((r) => r.text()), fetch("assets/logo/mark-parts.svg").then((r) => r.text())]);
     $("brand").innerHTML = LOGO;
   } catch { /* the page still works without the logo */ }
   renderThread();
   try {
     await api.init();
-    const m = await api.models(); ui.models = m.models;
-    buildModelMenu();
-    setModel(ui.models.some((x) => x.id === S.model) ? S.model : m.default, true);
-  } catch { toast("Could not reach the model server."); }
+    const m = await api.models(); ui.models = m.models; S.model = MODEL; buildModelMenu();
+    if (api.token()) { try { ui.user = await api.me(); } catch { ui.user = ""; } }
+    renderAcct(); renderChats(); syncFromServer();
+  } catch { toast("Could not reach the model server."); renderAcct(); }
   ping(); setInterval(ping, 15000);
   if (!mobile.matches) input.focus();                 // no autofocus on phones (keyboard + scroll jump)
 })();

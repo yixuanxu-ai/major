@@ -21,6 +21,7 @@ import re
 import time
 
 import uvicorn
+import accounts
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -36,11 +37,12 @@ MAX_ENGINES = int(os.environ.get("MAJOR_MAX_SESSIONS", "8"))
 IDLE_SECONDS = int(os.environ.get("MAJOR_IDLE_SECONDS", "1200"))
 MAX_QUEUE = 4
 
-MODEL_INFO = {  # id -> (file, label, description)
-    "major-v3": ("major_v3.cact", "major-v3", "Experimental: more pretraining + targeted fixes. Scored below v2 on the fresh test"),
-    "major-v2": ("major_v2.cact", "major-v2", "1.45B-token pretrain, identity + follow-up SFT"),
-    "major-v1": ("major_v1.cact", "major-v1", "First model: 1.1B tokens + chat SFT"),
+MODEL_INFO = {  # id -> (file, label, description). One public model.
+    "major-1": ("major-1.cact", "major-1", "43M parameters, 2-bit weights, remembers 512 tokens"),
 }
+LEGACY_IDS = {"major-v1", "major-v2", "major-v3", "major-v4", "major"}      # older ids (saved chats, old clients) all mean major-1
+
+
 def _find(name):                                    # models/ in the repo, or the repo root
     for d in ("models", ""):
         p = os.path.join(ROOT, d, name)
@@ -50,9 +52,13 @@ def _find(name):                                    # models/ in the repo, or th
 
 
 MODELS = {k: _find(v[0]) for k, v in MODEL_INFO.items() if _find(v[0])}
-if not MODELS and _find("major.cact"):
-    MODELS = {"major-v2": _find("major.cact")}
-DEFAULT_MODEL = "major-v2" if "major-v2" in MODELS else next(iter(MODELS), "")   # v2 scored best on the fresh eval; v3 is selectable
+DEFAULT_MODEL = next(iter(MODELS), "")
+
+
+def resolve_model(m):
+    return DEFAULT_MODEL if (not m or m in LEGACY_IDS) else m
+
+
 CHAT_ID = re.compile(r"^[A-Za-z0-9_-]{6,48}$")
 DONE = re.compile(r"\n\[(\d+) tokens, (\d+) ms host\]\n> $")
 
@@ -148,7 +154,7 @@ async def reaper():
 app = FastAPI(title="major", docs_url=None, redoc_url=None, openapi_url=None)
 # The static site on GitHub Pages queries this server ("the current link"), so allow its origin. Override with MAJOR_CORS="https://a,https://b".
 CORS = [o for o in os.environ.get("MAJOR_CORS", "https://yixuanxu-ai.github.io,http://localhost:8088,http://127.0.0.1:8088").split(",") if o]
-app.add_middleware(CORSMiddleware, allow_origins=CORS, allow_methods=["GET", "POST", "OPTIONS"], allow_headers=["*"], allow_private_network=True, max_age=600)   # PNA: a public page (Pages) calling a tailnet address
+app.add_middleware(CORSMiddleware, allow_origins=CORS, allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"], allow_headers=["*"], allow_private_network=True, max_age=600)   # PNA: a public page (Pages) calling a tailnet address
 
 
 @app.on_event("startup")
@@ -159,6 +165,80 @@ async def _startup():
 @app.on_event("shutdown")
 async def _shutdown():
     await asyncio.gather(*[e.stop() for e in list(ENGINES.values())])
+
+
+# ---------------------------------------------------------------- accounts and saved chats
+def _bearer(request: Request) -> str:
+    h = request.headers.get("authorization", "")
+    return h[7:].strip() if h.lower().startswith("bearer ") else ""
+
+
+def _need_user(request: Request):
+    u = accounts.user_for(_bearer(request))
+    if not u:
+        raise HTTPException(401, "sign in required")
+    return u
+
+
+def _auth(fn, *a):
+    try:
+        return fn(*a)
+    except accounts.AuthError as e:
+        raise HTTPException(e.status, str(e))
+
+
+@app.post("/api/auth/signup")
+async def auth_signup(request: Request):
+    b = await request.json()
+    addr = request.client.host if request.client else ""
+    return _auth(accounts.signup, b.get("username"), b.get("password"), addr, request.headers.get("x-major-client", "web"))
+
+
+@app.post("/api/auth/login")
+async def auth_login(request: Request):
+    b = await request.json()
+    addr = request.client.host if request.client else ""
+    return _auth(accounts.login, b.get("username"), b.get("password"), addr, request.headers.get("x-major-client", "web"))
+
+
+@app.post("/api/auth/logout")
+async def auth_logout(request: Request):
+    tok = _bearer(request)
+    if tok:
+        accounts.logout(tok)
+    return {"ok": True}
+
+
+@app.get("/api/me")
+async def me(request: Request):
+    _, name = _need_user(request)
+    return {"user": name}
+
+
+@app.get("/api/chats")
+async def chats_list(request: Request):
+    uid, _ = _need_user(request)
+    return {"chats": accounts.list_chats(uid)}
+
+
+@app.put("/api/chats/{chat_id}")
+async def chats_put(chat_id: str, request: Request):
+    uid, _ = _need_user(request)
+    return _auth(accounts.save_chat, uid, chat_id, await request.json())
+
+
+@app.delete("/api/chats/{chat_id}")
+async def chats_delete(chat_id: str, request: Request):
+    uid, _ = _need_user(request)
+    accounts.delete_chat(uid, chat_id)
+    return {"ok": True}
+
+
+@app.delete("/api/chats")
+async def chats_delete_all(request: Request):
+    uid, _ = _need_user(request)
+    accounts.delete_chat(uid, None)
+    return {"ok": True}
 
 
 @app.get("/api/models")
@@ -227,8 +307,10 @@ async def chat(request: Request):
         body = await request.json()
     except Exception:                            # noqa: BLE001
         raise HTTPException(400, "bad json")
+    if request.headers.get("x-major-client") == "tui" and not accounts.user_for(_bearer(request)):
+        raise HTTPException(401, "sign in required")        # the terminal chat requires an account; the website allows guests
     chat_id = str(body.get("chat_id", ""))
-    model = body.get("model") or DEFAULT_MODEL
+    model = resolve_model(body.get("model"))
     message = one_line(body.get("message", ""))
     if not CHAT_ID.match(chat_id) or model not in MODELS or not message:
         raise HTTPException(400, "bad request")
@@ -274,7 +356,7 @@ async def v1_chat(request: Request):
         body = await request.json()
     except Exception:                            # noqa: BLE001
         raise HTTPException(400, "bad json")
-    model = body.get("model") or DEFAULT_MODEL
+    model = resolve_model(body.get("model"))
     if model not in MODELS:
         raise HTTPException(404, f"unknown model; available: {', '.join(MODELS)}")
     history, message = _messages_to_history(body.get("messages") or [])
@@ -346,10 +428,23 @@ async def chat_page():                             # the chat app
     return FileResponse(os.path.join(HERE, "chat.html"), headers={"Cache-Control": "no-cache"})
 
 
+@app.get("/config.json")
+async def site_config():                              # the current backend link, read by the static site and the terminal chat
+    return FileResponse(os.path.join(HERE, "config.json"), headers={"Cache-Control": "no-cache"})
+
+
 for name in ("favicon.svg", "favicon.png"):
     app.add_api_route("/" + name, (lambda n=name: FileResponse(os.path.join(HERE, n))), methods=["GET"], include_in_schema=False)
+class FreshFiles(StaticFiles):
+    """Static files that the browser must revalidate (ETag) every time, so a redeploy is never hidden by a cached script."""
+    async def get_response(self, path, scope):
+        r = await super().get_response(path, scope)
+        r.headers["Cache-Control"] = "no-cache"
+        return r
+
+
 for d in ("css", "js", "assets", "fonts"):
-    app.mount("/" + d, StaticFiles(directory=os.path.join(HERE, d)), name=d)
+    app.mount("/" + d, FreshFiles(directory=os.path.join(HERE, d)), name=d)
 
 
 if __name__ == "__main__":

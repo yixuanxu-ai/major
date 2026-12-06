@@ -1,14 +1,18 @@
-# major: a tiny chat model for the XIAO ESP32S3 Plus
+# Major: a tiny chat model for tiny hardware
 
-`major` is a 43M-parameter English chat model with the exact **Needle 2**
-architecture (Simple Attention Network: Hadamard MLP, GQA + RoPE, engram
-memory, 4-lane hyper-connections, tied 8192-token embedding, 27 × 512, CQ2).
-It is trained from random initialisation with quantisation-aware training and
-runs fully on an ESP32-S3: weights memory-mapped from flash (13.2 MB), KV cache
-in PSRAM (3.9 MB), 256-token sliding window.
+Major is a 43M-parameter English chat model with the exact **Needle 2** architecture (Hadamard MLP, GQA + RoPE, engram memory, 4-lane
+hyper-connections, tied 8192-token embedding, 27 x 512), trained from random initialisation with quantisation-aware training. At 2 bits per weight
+the file is 13.2 MB, so it runs on an ESP32-S3: weights memory-mapped from flash, KV cache in PSRAM (7.65 MB of a 7.86 MB budget with the 512-token window).
 
-See `NOTES.md` for sources and design choices, `EXPERIMENTS.md` for every run
-and its cost, and `evals/` for the 100 fixed prompts.
+It is good at short friendly chat and weak at facts and arithmetic. Read **`docs/WHITEPAPER.md`** (also on the website at `/paper/`) for what it can and cannot do, with every number and its caveats.
+
+| | |
+|---|---|
+| Chat in a terminal | `pip install major-chat` then `major-chat` (account required), or `./install_tui.sh` from this checkout |
+| Website | landing page, chat with accounts, API docs, paper: `web/` (plain HTML/CSS/JS), served by `web/server.py` |
+| API | OpenAI-compatible `POST /api/v1/chat/completions`, `GET /api/v1/models` (docs at `/api/`) |
+| Model files | not published yet: `models/README.md` |
+| Notes and every experiment | `docs/NOTES.md`, `docs/EXPERIMENTS.md`; fixed prompts, tests and grades in `evals/` |
 
 ## Layout
 
@@ -160,55 +164,41 @@ port measured at 534 ms/token on this chip at 240 MHz. A 20-token prompt plus a
 40-token reply is therefore about 30 s.
 
 
-## Chat web app (NiceGUI over Tailscale)
-`app/chat_app.py` runs one `nd_chat` engine process per browser tab (the same C
-engine as the ESP32, built for the host) and streams replies. Tailnet-only.
+## Website and server
 
-    .venv/bin/python -m pip install nicegui
-    app/run.sh            # starts the app on 127.0.0.1:8088 and runs
-                          # `sudo tailscale serve --bg --set-path /major http://127.0.0.1:8088`
-    app/run.sh stop
+`web/` is a static site (landing page, chat, API docs, paper) and `web/server.py` (FastAPI) serves it and streams replies from the C engine
+(`nd_serve --threads 2`, one generation at a time). Run `python web/server.py` (127.0.0.1:8088). All URLs in the pages are relative, so it also works behind a reverse
+proxy under a path prefix (the prefix may be stripped). The server speaks plain HTTP: put it behind your own TLS and access control before exposing it.
 
-Then open https://main.tail8c8f14.ts.net/major/ from any device on the tailnet.
-Model selector in the page header: `major-v2` (default; `major.cact`, the latest) and `major-v1`
-(`major_v1.cact`); changing it starts a new chat. Settings (temperature, max tokens) apply on "New chat". Limits: 6 concurrent chats,
-idle chats are closed after 15 minutes.
+- **One model.** The server exposes a single model, `major-1`. Older ids (`major-v2` and so on) are accepted and mapped to it.
+- **Accounts.** Sign up with a username and password (no email, no recovery). Chats sync to the account; guests keep chats in the browser. Accounts live in
+  a SQLite file (`var/accounts.db`, git-ignored): scrypt password hashes, bearer tokens stored only as hashes, failed logins rate-limited, chats size-capped.
+- **The current link.** `web/config.json` holds the backend URL. The static site (`tools/build_site.py` builds `site/` for GitHub Pages; the workflow in `.github/workflows/pages.yml` stays dormant until
+  you set the repo variable `PAGES_ENABLED=true`) and the terminal chat both read it, so changing one file re-points them. A static site can only chat if the backend at that link is reachable from the visitor's browser. CORS allows `https://yixuanxu-ai.github.io` (set `MAJOR_CORS` to change it).
+- **API.** OpenAI-compatible and stateless, streaming or not. Replies that show their working carry a `reasoning` field next to `content`.
 
-The app runs as a systemd user service (`~/.config/systemd/user/major-chat.service`): it restarts on
-failure and on login, and always loads `major.cact` as the default. To start at boot without a login:
-`sudo loginctl enable-linger $USER`. After replacing `major.cact`, `systemctl --user restart major-chat`.
+```
+curl $BASE/api/v1/chat/completions -H 'Content-Type: application/json' \
+  -d '{"model":"major-1","messages":[{"role":"user","content":"whats the capital of france"}]}'
+```
 
+Tests: `pytest tests/test_accounts.py` (accounts) plus the model tests above. The logo set is traced from `brand/major-1.png` (`tools/trace_logo.py`, `tools/render_icons.py`).
 
-### Chat UI (dark, Gemini-style) and serving speed
-`app/chat_app.py` is the front end: black background with `#0f0f0f` rail and pill input (tokens from the
-reference page in `ref/major-1/`), the Major 1 banner top-left above the chat list, model selector
-(major-v3 / v2 / v1, whichever `.cact` files exist), per-browser chat history, Stop button, Settings
-(temperature, reply length). Reopening a chat or switching its model rebuilds the engine and replays the
-history with `/feed`, which restores the context exactly (`tests/test_chat_feed.py`).
-It serves from the **host** engine (`build/host/nd_serve`: `-O3 -march=native`, row-parallel GEMV via
-`nd_parallel_rows`, `--threads 2`), not the board simulation: 43 -> 62 tokens/s on this 2-core i5 (3-4
-threads are slower on 2 physical cores). The simple earlier UI is kept as `app/chat_app_simple.py`.
-Browser smoke test: Playwright + Chromium are in the venv/`.cache` (libs unpacked without root).
+## Terminal chat (`major-chat`)
 
+A full-screen app (it redraws correctly when the window is resized) that needs an account.
 
-### Web UI v2 (plain HTML/CSS/JS) - replaces the NiceGUI page
-`web/` is the site: `index.html`, `css/app.css`, `js/*.js` (ES modules, no build step), fonts (Inter, JetBrains Mono),
-and `assets/logo/` (below). `web/server.py` (FastAPI) only serves the files and streams `POST /api/chat` as NDJSON from
-the C engine (`nd_serve --threads 2`); the browser keeps chats in `localStorage` and sends the history so the engine can be
-rebuilt exactly with `/feed`. Run: `python web/server.py` (127.0.0.1:8088). The systemd user service `major-chat` runs it;
-tailscale serve strips `/major`, and every URL in the page is relative. The NiceGUI versions are kept in `app/` as legacy.
+```
+pip install major-chat        # hosted server only
+major-chat                    # first run: sign in or create an account
+./install_tui.sh              # from a checkout; with models/major-1.cact present, `major-chat --local` runs the engine offline
+```
 
-Look: black/white, hairlines, mono micro-labels, square controls; the Major mark's two pieces drive the loader and the
-intro; streaming text fades in per chunk with a block caret; Ctrl+K new chat, Ctrl+B sidebar, Esc stop.
+Type `/` for the command palette and use the arrow keys: `/model` (one model today, `major-1`), `/theme` (six colour themes, default `noir`), `/temp` and `/length` (reply settings), `/resume` (saved chats), `/new`, `/whoami`, `/logout`, `/quit`. Up and down scroll the chat, `ctrl+p` and `ctrl+n` recall earlier prompts, `ctrl+c` stops a reply. Major has no reasoning-effort control, so there is no `/effort`.
+Replies that show their working are drawn with a dim "reasoning" line above the answer. Publish a new release: `python -m build && python -m twine upload dist/*`
+(the package is `major_chat/`, config in `pyproject.toml`).
 
-Logo set (traced from `ref/major-1/Major 1.png`: `python tools/trace_logo.py && python tools/render_icons.py`),
-in `web/assets/logo/`: `wordmark` (mark + MAJOR 1), `wordmark-major` (no "1"), `text` / `text-major` (no mark), `mark`,
-each as `-white` and `-black` on transparent plus `currentColor`; `wordmark-pill-{white,black}`; `icon-{dark,light}`;
-`mark-parts.svg` (the two pieces, for animation); `png/` has 1600 px transparent PNGs, `icon-512/192`, `apple-touch-icon`,
-`favicon-32`. Playwright test scripts used for the screenshots are not part of the repo.
+## Benchmarks against other small models
 
-### Terminal chat (TUI) and white paper
-`./install_tui.sh` installs it (python deps, the engine, and a `major-chat` command in ~/.local/bin); then run `major-chat`, or `python tools/major_tui.py [--model major-v2] [--temp 0.3]`. It is a terminal chat in the website's style (black and white, mono,
-the Major mark as the reply marker and loading spinner). It runs the same C engine as the web UI. Commands: `/new`, `/model [id]`,
-`/temp x`, `/len n`, `/help`, `/quit`; Ctrl+C stops a streaming reply and keeps the context. Up-arrow recalls earlier prompts.
-The technical report is `docs/WHITEPAPER.md` (v3 results are marked as pending until it is evaluated).
+`tools/bench_lm.py` scores any model zero-shot on ARC-Easy, ARC-Challenge, PIQA and HellaSwag with one protocol (answer log-likelihood, length-normalised, full test sets);
+`modal_app.py::bench_models` runs it on a GPU and `tools/make_chart.py` draws the chart in the paper. Major is scored with its deployed numerics (2-bit weights, int8 KV).

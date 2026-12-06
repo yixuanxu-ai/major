@@ -14,4 +14,5 @@ export const icons = {
   redo: s('<path d="M19.5 12a7.5 7.5 0 11-2.4-5.5M19.5 4.5v4.5H15"/>'),
   down: s('<path d="M12 5v14M5.5 12.5L12 19l6.5-6.5"/>', 'stroke-width="2"'),
   arrow: s('<path d="M4 12h15M13 6l6 6-6 6"/>'),
+  user: s('<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.9-3.6 3.9-5.4 7.5-5.4s6.6 1.8 7.5 5.4"/>'),
 };

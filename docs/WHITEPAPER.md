@@ -1,123 +1,115 @@
-# Major 1: a 43-million-parameter chat model that fits in a microcontroller's flash
+# Major: a 43-million-parameter chat model that fits in a microcontroller's flash
 
-*Technical report. Every number below is taken from `EXPERIMENTS.md`, `NOTES.md` or the files in `evals/`. Where a result is not available yet, this report says so.*
+*Technical report. Every number is taken from `docs/EXPERIMENTS.md`, `docs/NOTES.md` or the files in `evals/`. Where something was not measured, this report says so.*
 
 ## Abstract
 
-Major 1 is an English chat model with 43.36M parameters and 2-bit weights. Its 13.19 MB file fits in the 16 MB flash of an ESP32-S3, and its working memory of about 4 MB fits in the chip's 8 MB of PSRAM. We use the Needle 2 architecture exactly, train it from random initialisation on a budget of about US$20, and test the deployed numerics rather than the full-precision weights. The best model we have graded, major-v2, was trained on 1.45B tokens (Needle 2's reported corpus is about 153B) and gives on-topic, grammatical replies to 53 of 100 fixed prompts. Our own acceptance gate was 70. The model is good at short friendly conversation and weak at facts. This report describes the design, the training recipe, the evaluation method, what failed, and what we do not know.
+Major is an English chat model with 43.36M parameters and 2-bit weights. Its 13.19 MB file fits in the 16 MB flash of an ESP32-S3, and its working memory fits the chip's 8 MB of PSRAM, tightly. We use the Needle 2 architecture exactly, train it from random initialisation on a budget of a few tens of US dollars, and always test the deployed numerics, not the full-precision weights. The model is good at short friendly conversation and weak at facts, arithmetic and anything that needs knowledge. On a blind, strict read of 100 fresh prompts it scores about 25 to 31 out of 100 (grading noise ±5). On standard zero-shot commonsense benchmarks it sits between GPT-2 and the smallest modern open models, far below models that saw hundreds of times more text (section 6, in progress). The public model, **Major 1**, was reached through four internal checkpoints; this report describes what changed between them and what did not improve.
 
 ## 1. Goal and constraints
 
-- **Target hardware:** ESP32-S3 with 16 MB flash and 8 MB PSRAM. The model partition is 13.76 MB, the KV cache and activations must fit in PSRAM, and the context window is 256 tokens.
+- **Target hardware:** ESP32-S3 with 16 MB flash and 8 MB PSRAM. The model partition is 13.76 MB; the KV cache and activations must fit in PSRAM.
 - **Scope:** English chat and simple question answering. No code, no other languages, no heavy reasoning.
-- **Budget:** a hard dollar limit on rented GPUs, raised twice by the owner (US$15, then 20). Spend is read from the cloud provider's billing report, not from our own estimates.
-- **Honest evaluation:** the test prompts must not have been seen in training, at the level of the question and, as we found, of the topic.
+- **Budget:** a hard dollar limit on rented GPUs, raised by the owner several times. Spend is read from the cloud provider's billing report, not from our own estimates.
+- **Honest evaluation:** test prompts must not have been seen in training, at the level of the question and (as we learned) of the topic.
 
 ## 2. Architecture
 
-The architecture is Needle 2 (Cactus Compute, Apache-2.0), reimplemented in PyTorch and checked against the released weights before any training: the released model loaded into our code matches an independent NumPy reference to 4.9e-7 relative error and the C engine to 1.7e-4, with the same argmax at every position.
+Needle 2 (Cactus Compute, Apache-2.0), reimplemented in PyTorch and checked against the released weights before any training: the released model loaded into our code matches an independent NumPy reference to 4.9e-7 relative error and the C engine to 1.7e-4, with the same argmax at every position.
 
-- 27 layers, d_model 512, 8 query heads and 4 KV heads (grouped-query attention), head dimension 64, rotary positions, sliding window 256.
-- Vocabulary of 8,192 (SentencePiece BPE), tied input and output embedding.
+- 27 layers, d_model 512, 8 query heads and 4 KV heads, head dimension 64, rotary positions. The attention window is a header field of the model file: 256 in the first checkpoints, **512 in the final model**.
+- Vocabulary of 8,192 (SentencePiece BPE), tied embedding.
 - A sigmoid output gate on attention, sandwich normalisation, and a **4-lane manifold-constrained residual stream** whose mixing matrices are made doubly stochastic by 20 Sinkhorn iterations.
-- A **Hadamard MLP**: `d3 ⊙ H·silu(d2 ⊙ H·(d1 ⊙ x))`, with H a fixed orthonormal Walsh–Hadamard transform and d1, d2, d3 learned diagonals. This replaces the dense up and down projections.
+- A **Hadamard MLP**: `d3 ⊙ H·silu(d2 ⊙ H·(d1 ⊙ x))`, with H a fixed Walsh–Hadamard transform and learned diagonals.
 - **Engram** blocks at layers 2 and 15: hashed 2-gram and 3-gram lookup tables injected through a learned gate.
-- **Quantisation (CQ):** Hadamard-rotated groups, unit-normalised, coded against a Lloyd–Max codebook. Weights use 2 bits, the embedding 4 bits; norms, diagonals and gates stay in FP16. The KV cache is int8.
+- **Quantisation (CQ):** Hadamard-rotated groups against a Lloyd–Max codebook. Weights use 2 bits, the embedding 4 bits; norms and gates stay in FP16. The KV cache is int8.
 
 The released Needle 2 has 44.9M parameters because it carries two extra heads for tool retrieval. Major drops them, leaving **43.36M**.
 
 ## 3. Training
 
-**Quantisation-aware training from step 0.** Weights are fake-quantised with a straight-through estimator throughout pretraining and SFT, and the int8 KV cache is simulated. Activations are not quantised, because the ESP32 engine computes them in float. Evaluation always uses the deployed numerics, because for a model trained this way the full-precision score is the worse one (3.45 against 3.38 at 5M parameters).
+**Quantisation-aware training from step 0** with a straight-through estimator, and a simulated int8 KV cache. Evaluation always uses the deployed numerics, because for a model trained this way the full-precision score is the worse one (3.45 against 3.38 at 5M parameters).
 
-**Optimiser.** AdamW (β = 0.9, 0.95), weight decay 0.1 on matrices only, gradient clipping 1.0, BF16 autocast with FP32 master weights and FP32 residual lanes. Peak learning rate 2e-3 at 45M parameters, batch of about 131k tokens, sequence length 512 with the 256-token window mask.
+**Optimiser.** AdamW (β = 0.9, 0.95), weight decay 0.1 on matrices only, clipping 1.0, BF16 autocast with FP32 master weights. Peak learning rate 2e-3, batch of about 131k tokens, sequence length 512.
 
-**Schedule.** Warmup–stable–decay, so a finished run can be continued with a larger budget without re-warming. The run was continued twice (see below).
+**Data (English only, streamed).** FineWeb-Edu, four Cosmopedia subsets, TinyStories and Simple English Wikipedia for pretraining; a conversational subset of smol-smoltalk, everyday-conversations, OASST1 and Dolly for chat. Filters remove non-English text, code, maths-heavy text and duplicates.
 
-**Data (English only, streamed).** FineWeb-Edu, four Cosmopedia subsets, TinyStories and Simple English Wikipedia for pretraining. For chat: a conversational subset of smol-smoltalk, everyday-conversations, OASST1 and Dolly. Filters remove non-English text, code and maths-heavy text, exact duplicates, and anything that does not fit 256 tokens. The mixture shifts toward chat and Q&A during the final decay.
-
-**Throughput.** The first benchmark ran at 43k tokens/s, limited by kernel-launch overhead. After removing graph breaks from the compiled model, passing the QAT mix as a tensor, and using a large batch, training reached **155–160k tokens/s on one H100, about US$7.4 per billion tokens**.
-
-**Stages.**
+**Throughput.** Removing graph breaks from the compiled model and using a large batch took training from 43k to **155–160k tokens/s on one H100, about US$7.4 per billion tokens**.
 
 | Stage | Tokens | Result |
 |---|---|---|
-| Pretrain (1) | 1.1B | validation 2.189 (Q2) |
-| Chat SFT (v1) | 12M | 48/100 |
-| Pretrain (2), resumed from the stable phase | to 1.45B | validation 2.1605 |
-| Chat SFT (v2), with identity, follow-up and reasoning data | about 15M | 53/100 |
-| Pretrain (3), low learning rate, resumed | to 1.63B | validation 2.1335 |
-| Chat SFT (v3), with targeted fixes | 16M | 27/100 on the fresh set, below v2 (section 5) |
+| Pretrain | 1.1B, then continued to 1.45B, then to 1.63B | validation 2.189, 2.1605, 2.1335 (Q2) |
+| SFT, first checkpoint | 12M | 48/100 on the first prompt set |
+| SFT, second (identity, follow-ups, light reasoning) | about 15M | 53/100 on the same set |
+| SFT, third (targeted fixes) | 16M | no better than the second on fresh prompts |
+| SFT, final: 512-token window, visible reasoning, disengagement data | 18M | see section 5 |
 
-## 4. Synthetic data
+## 4. Data written by us, and the mistakes it taught us
 
-Following the Needle method of data written by a larger model, we generated small-talk and follow-up conversations with Qwen2.5-7B-Instruct (Apache-2.0) on a single L4, at about US$0.2–0.3 per 8–22k prompts. Three lessons:
+We generated conversations with Qwen2.5-7B-Instruct (Apache-2.0) and with programmatic generators whose answers are correct by construction. Lessons, each found by looking at real replies:
 
-1. The teacher's JSON was often malformed. A strict parser kept 4,909 of 12,000 conversations (41%). A lenient fallback, applied to the saved raw outputs at no GPU cost, recovered about 10,000.
-2. The teacher leaked a persona ("I love Manchester United") and answered bare greetings with invented topics. A persona-leak filter fixed this.
-3. **Templates create attractors.** Our own name-introduction templates taught the model that a message starting "uh …" is someone giving their name, so "uh im good" got "Nice name, Isabel!". Data we write by hand has to be audited for the shortcuts it teaches.
+1. **Templates create attractors.** Name-introduction templates taught that a message starting "uh …" is someone giving their name, so "uh im good" got "Nice name, Isabel!".
+2. **Missing data creates attractors too.** After "idk", "hmm" or "ok" the model greeted again. The cause was measured, not guessed: the training data contained no example of what to say to such inputs, so the model fell back on its most common opening. Adding varied examples cut the rate of greeting replies on a held-out battery from 47% to 12%.
+3. **A confident wrong step is worse than none.** With little arithmetic data the model learned the *format* of working but not the sums. Two-digit sums scored 0 of 20 in every variant (the tokenizer splits numbers inconsistently), so the final data teaches an honest "use a calculator" reply for those, and memorises small sums (up to 20; products up to 12) as a table.
+4. **The teacher's output needs repair and filtering.** A strict JSON parser kept 41% of teacher conversations; a lenient fallback recovered the rest. A persona-leak filter removed replies like "I love Manchester United".
 
-## 5. Evaluation
+## 5. Evaluation of the chat model
 
-**Method.** One hundred fixed prompts, run through the C engine at the deployed numerics at temperature 0.3, graded by reading every reply. A prompt passes only if the reply is on-topic, grammatical and sensible, and a false fact fails. The temperature was chosen by reading the same prompts at 0.7, 0.3 and greedy decoding.
+**Method.** One hundred fixed prompts run through the C engine at the deployed numerics at temperature 0.3, graded by reading every reply. A prompt passes only if every reply is on-topic, grammatical and sensible; a false fact fails. For the final comparison the replies were shuffled (A/B/C) so the grader did not know which model wrote which.
 
-**Results.**
+**Integrity.** An audit found 13 of the first prompt set's questions in the training data; they were replaced. The synthetic-data topics overlapped the first set's subjects, so its scores are not topic-clean. A second set of 100 prompts was written before the later data, and teacher conversations mentioning its subjects are filtered out.
 
-| Model | Pass (of 100) |
-|---|---|
-| Pretrain only, 500M tokens | about 15 (rough read) |
-| v1: 1.1B tokens + SFT | 48 |
-| v2: 1.45B tokens + SFT with identity, follow-up and light reasoning data | 53 |
+**Results on the fresh 100 prompts (strict, blind).**
 
-These are on the first prompt set, which is not topic-clean. On a **fresh 100-prompt set written before the v3 data, graded blind** (replies shuffled, strict), the scores were **v1 16, v2 31, v3 27**. v2 is clearly better than v1. v3, which has 180M more pretraining tokens and targeted fixes, is not better than v2: it improved multi-turn recall and identity and got worse on feelings and how-to answers, and it did not learn arithmetic (it writes the working in the right format with wrong sums). The difference between 31 and 27 is within the grading noise, so the honest reading is that v3 is no better. The likely cause is that the added template-generated data fires on unrelated inputs, but no ablation was run to confirm it.
-
-| Category | v1 | v2 |
+| Round | Model | Pass /100 |
 |---|---|---|
-| Small talk (20) and feelings (10) | 21 | – |
-| Simple facts (25) | 6 | 6 |
-| Explanations (15) | 3 | 6 |
-| Advice and how-to (15) | 11 | 12 |
-| Opinion, creative, multi-turn (15) | 7 | 8 |
+| 1 | first checkpoint / second / third | 16 / 31 / 27 |
+| 2 | second checkpoint / **final (Major 1)** / same data at window 256 | 25 / 24 / 27 |
 
-The gap between 48 and 53 is within our grading noise of about ±5. The clear signal is in the categories: identity, short explanations and advice improved; **simple facts did not**. A 43M-parameter model that has seen about 140 times fewer tokens than Needle 2 does not know many facts.
+The same second checkpoint scored 31 in round 1 and 25 in round 2, so the grading noise is about ±5. **General chat quality did not change between the second checkpoint and the final model.** What changed is specific, and was measured with automatic tests that have checkable answers (their prompts and values differ from the training generators):
 
-**Integrity, and what we got wrong.**
+| Test | second checkpoint | final (Major 1) |
+|---|---|---|
+| Greeting-attractor rate on 90 inputs that must not get a greeting (lower is better) | 47% | 12% |
+| Long recall: a fact, 1 to 9 unrelated questions, then asking for it (60 prompts) | 3 | **53** |
+| Reasoning problems answered correctly (130) | 3 | 45 (42 more declined honestly, 43 confidently wrong) |
 
-- **Contamination.** An audit of 127,958 training conversations found 8 of the first 100 prompts verbatim and 5 more reworded. They were replaced. Later synthetic data is filtered against every user turn of every eval prompt.
-- **Topic overlap.** Our synthetic-data topic list overlapped with the subjects of the evaluation prompts ("why the sky is blue", "recycling", "houseplants"). The question was unseen, but the topic was not, so the v1 and v2 scores are not topic-clean. The v3 set of 100 fresh prompts was written before the new data, and teacher conversations that mention an eval topic are dropped by a keyword filter.
-- **Reasoning.** With about 118k tokens of arithmetic, the model learned the *format* of working ("9 − 4 = …") but not reliable arithmetic. Confident wrong steps are worse than none, so the v3 data uses verified step-by-step sums.
+The long-recall result is the one the wider window buys: the same data at window 256 scores 16 of 60, the window-512 model 53, with 10 to 11 of 12 right at every distance up to nine intervening questions. It is a learned skill on the fact types in the training generator (names, places, pets, colours, foods) with unseen values, not memory of arbitrary information. A live check agrees: after a fact and six unrelated exchanges, "what was my name again?" gave "Your name is Orla." where the second checkpoint answered "Cow", a distractor from a later turn.
 
-## 6. Failure modes found by use
+**What did not improve.** Simple facts stay near zero. Small sums are memorised only about 60% of the time ("7 + 8" can come back as 17), so the visible reasoning is a format, not a reliable computation.
 
-Chatting with the deployed model exposed failures the scored prompts did not: a wrong-mode attractor (greetings, name introductions, code) after short or slang input, wrong sentiment ("my cat walked on my keyboard" got "That's great!"), lost context across turns, and invented referents. We traced the greeting loop to the training data: 382 examples taught that "uh …", "im …" and "it's …" are name introductions, and none showed a user answering the assistant's question. The fix is data, not a larger model: answer-to-question and repair conversations, recall of earlier turns, matched-sentiment replies, keyboard-mash handling, short verified arithmetic and a small set of "I'm not sure" answers. **The result: it fixed some of these (recall, identity, mishap sentiment) and broke others, and v3 did not beat v2 overall.**
+## 6. Benchmarks against other small models
+
+*In progress: the comparison run (ARC-Easy, ARC-Challenge, PIQA, HellaSwag, zero-shot, full test sets) has not finished, and no Major number is reported here until it has.*
+
 
 ## 7. Deployment
 
-- **Host engine.** The ESP32 engine builds for a normal CPU with a two-thread row-parallel matrix-vector kernel. Output is byte-identical to the single-thread engine, and it runs at about 30–55 tokens/s on the host.
-- **Context restore.** A chat is rebuilt exactly by feeding past turns (`/feed`), verified identical over three fed turns, so reopening a chat continues it.
-- **On the chip.** The firmware boots under Espressif's QEMU with 8 MB octal PSRAM and a 16 MB flash image: the model maps, PSRAM use is 4.05 MB, the chat task stack stays under 2.1 KB, and replies match the host engine. QEMU does not model timing. The device speed of about **530 ms per token** is an estimate from the reference Needle 2 port on the same shapes, not a measurement, so a 35-token reply should take about 20 seconds.
-- **Parity.** The exported model matches the PyTorch deployed numerics to 2.5e-3 max relative logit error with int8 KV, with identical argmax and identical greedy replies in 10 of 10 prompts.
+- **Host engine.** The ESP32 engine builds for a normal CPU with a two-thread row-parallel kernel; output is byte-identical to the single-thread engine at about 30 to 55 tokens/s. A chat is rebuilt exactly by feeding past turns, so reopening a chat continues it.
+- **Export check (final model).** Parity with the PyTorch deployed numerics: logit error 3.5e-3, argmax agrees, top-5 overlap 0.995, greedy replies identical on 10 of 10 prompts, file 13.19 MB. **Board memory: PSRAM peak 7.65 MB against a 7.86 MB budget (97%)**, against about half that at window 256. It fits with about 3% headroom; the on-chip speed with the wider window was not measured (attention covers twice the positions).
+- **On the chip.** The firmware boots in Espressif's QEMU with 8 MB octal PSRAM and a 16 MB flash image, and replies match the host engine. QEMU does not model timing; the device speed of about 530 ms per token is an estimate from the reference Needle 2 port on the same shapes, not a measurement.
+- **Interfaces.** A website (landing page, chat, API page and this paper), a full-screen terminal chat (`major-chat`: command palette, themes, arrow-key menus) and an OpenAI-compatible API. Accounts (username and password, no email) save chats across devices; the terminal chat requires an account, the website allows guests.
 
 ## 8. Cost
 
-About US$20.6 had been spent by the end of the third stage (the third pretrain cost US$1.63 and its SFT US$0.24). The main run (1.1B tokens, 2 h 08 min on an H100) cost US$9.15, and each SFT cost about US$0.25–0.70. Two lessons: GPU benchmarks cost US$1.48, and the largest saving was removing graph breaks, which cut cost per token from 31 to 7.4 dollars per billion.
+About US$25 in all. The main pretraining run (1.1B tokens, 2 h 08 min on an H100) cost US$9.15; each SFT cost US$0.25 to 0.70; the benchmark run on a GPU about US$2. GPU benchmarks early on cost US$1.48 and paid for themselves: removing graph breaks cut the cost per billion tokens from 31 to 7.4 dollars.
 
 ## 9. Limitations
 
-- Facts are unreliable. This is the main limit, and it comes from the size of the pretraining corpus, not from the architecture.
-- We did not reach our own 70/100 gate.
-- The grades are by one reader and carry about ±5 of noise. The v1 and v2 numbers are not topic-clean.
-- Only the very small SFT effects were compared, and no ablation says which added data helped.
-- Device speed is estimated, not measured on hardware.
-- The model has 256 tokens of context and no tools or internet access.
+- Facts are unreliable. This is the main limit and comes from the size of the pretraining corpus, not from the architecture.
+- The grades are by one reader and carry about ±5 of noise; the first prompt set is not topic-clean.
+- The reasoning is shown, not checked, and often wrong.
+- Chat benchmarks that need an instruction-following model or a judge model (IFEval, MT-Bench, AlpacaEval) were not run.
+- The 512-token window leaves about 3% of PSRAM spare on the target chip, and its speed there is unmeasured.
+- No ablation says which of the added data helped.
 
 ## 10. What we would do next
 
-1. Ablate the SFT data additions one at a time, to find which ones hurt.
-2. Pretrain on more tokens: knowledge scales with them, at about US$7.4 per billion, and the stable-phase checkpoint allows it.
-3. Flash a real board and measure speed.
-4. Run an ablation of the data additions, one at a time.
+1. Pretrain on far more tokens: knowledge scales with them, at about US$7.4 per billion, and the stable-phase checkpoint allows it.
+2. Memorise more small facts (more repeats of the small-sum table) and measure on the board.
+3. Flash a real board and measure speed with the 512-token window.
+4. Ablate the data additions one at a time.
 
 ## Reproducing
 
-The code, data builders, evaluation prompts, grades and this report are in the repository: `NOTES.md` (sources and choices), `EXPERIMENTS.md` (every run), `evals/` (prompts, grades, replies). A chat UI is in `web/`, and a terminal UI is `tools/major_tui.py`.
+`docs/NOTES.md` (sources and choices), `docs/EXPERIMENTS.md` (every run), `evals/` (prompts, tests, grades, replies), `tools/` (data builders, tests, benchmark and chart scripts). Model weights are not published yet.

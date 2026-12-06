@@ -177,9 +177,17 @@ DECLINE_U = ["translate good morning into spanish", 'Translate "thank you" into 
              "say something in french", "whats hola in english"]
 DECLINE_A = ["I only speak English, so I can't translate reliably. A translation app will do a much better job.",
              "Sorry, translating isn't something I can do well. I only know English, and I'm a very small model."]
-CODE_U = ["write me a python script", "can you write code for a website", "write a function to sort a list", "write a program in c"]
+LANGS = ["python", "javascript", "java", "c", "c++", "html", "sql", "rust", "go", "bash"]
+TASKS = ["hello world", "a function that adds two numbers", "a loop that counts to ten", "a script that sorts a list", "a simple calculator", "a website with a button",
+         "a program that prints my name", "a function to reverse a string"]
+CODE_U = ["write a program in c", "can you write code?", "can u code", "do you know how to program?", "write me a python script", "can you write code for a website",
+          "write a function to sort a list", "help me write code"] + [t for l in LANGS for x in TASKS[:3] for t in (f"write {x} in {l}", f"can you write {x} in {l}?")] + \
+         [f"how do i write {x} in {l}" for l in LANGS[:5] for x in TASKS[:2]] + [f"print hello world in {l}" for l in LANGS] + ["write a simple print hello world in python"]
 CODE_A = ["I'm not good at code, I'm a small chat model. I can explain an idea in plain words, though.",
-          "Code isn't my strong suit. I'm best at simple chat and questions. Want me to explain the idea in words instead?"]
+          "Code isn't my strong suit. I'm best at simple chat and questions. Want me to explain the idea in words instead?",
+          "Sorry, I can't write programs reliably. I'm a very small model. I can describe what a program like that would do, if that helps.",
+          "I'm too small to write working code, and I don't want to give you something broken. A search or a coding helper will do much better. Want a plain-words explanation?",
+          "That's outside what I can do well. I'm a tiny chat model, so code from me would likely be wrong. I'm happy to talk about the idea instead."]
 
 
 MASH_LEAD = ["a hamster walked", "my brother typed", "i think my keyboard broke", "my toddler walked", "so i was going to say",

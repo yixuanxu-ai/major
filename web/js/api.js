@@ -1,6 +1,7 @@
 // Talks to the chat backend. By default every URL is relative (works under a path prefix, e.g. tailscale serve /major).
 // When the site is hosted somewhere else (GitHub Pages) it queries the "current link" from config.json, or ?api=<url>.
 let BASE = "";
+const TOKEN_KEY = "major.token", USER_KEY = "major.user";
 export async function init() {
   const q = new URLSearchParams(location.search).get("api");
   let base = q || "";
@@ -11,6 +12,28 @@ export async function init() {
   return BASE;
 }
 export const backend = () => BASE || location.origin + location.pathname.replace(/chat\/?$/, "");
+
+/* ───── account session (a bearer token kept in this browser) ───── */
+export const token = () => localStorage.getItem(TOKEN_KEY) || "";
+export const user = () => localStorage.getItem(USER_KEY) || "";
+function setSession(t, u) { if (t) { localStorage.setItem(TOKEN_KEY, t); localStorage.setItem(USER_KEY, u); } else { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY); } }
+async function call(method, path, body) {
+  const h = { "Content-Type": "application/json" };
+  if (token()) h.Authorization = "Bearer " + token();
+  const r = await fetch(BASE + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), cache: "no-store" });
+  let data = {}; try { data = await r.json(); } catch { /* empty body */ }
+  if (!r.ok) { const e = new Error(data.detail || ("Request failed (" + r.status + ")")); e.status = r.status; throw e; }
+  return data;
+}
+export async function signup(username, password) { const r = await call("POST", "api/auth/signup", { username, password }); setSession(r.token, r.user); return r.user; }
+export async function login(username, password) { const r = await call("POST", "api/auth/login", { username, password }); setSession(r.token, r.user); return r.user; }
+export async function logout() { try { await call("POST", "api/auth/logout"); } catch { /* already gone */ } setSession("", ""); }
+export async function me() { try { return (await call("GET", "api/me")).user; } catch (e) { if (e.status === 401) setSession("", ""); throw e; } }
+export const listChats = async () => (await call("GET", "api/chats")).chats;
+export const putChat = (doc) => call("PUT", "api/chats/" + doc.id, doc);
+export const deleteChat = (id) => call("DELETE", "api/chats/" + id);
+export const deleteAllChats = () => call("DELETE", "api/chats");
+
 export async function models() {
   const r = await fetch(BASE + "api/models", { cache: "no-store" });
   if (!r.ok) throw new Error("models " + r.status);
@@ -24,7 +47,9 @@ export async function health() {
 
 // Stream one reply. `on` receives {queued} | {start} | {t} | {done,tokens,ms} | {error}. Abort with `signal`.
 export async function stream(body, on, signal) {
-  const r = await fetch(BASE + "api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal });
+  const h = { "Content-Type": "application/json" };
+  if (token()) h.Authorization = "Bearer " + token();
+  const r = await fetch(BASE + "api/chat", { method: "POST", headers: h, body: JSON.stringify(body), signal });
   if (!r.ok) throw new Error(r.status === 429 ? "The model is busy, try again in a moment." : "Request failed (" + r.status + ")");
   const reader = r.body.getReader();
   const dec = new TextDecoder();

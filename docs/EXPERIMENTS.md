@@ -329,3 +329,39 @@ By category (v1 / v2 / v3): greetings 3/9/9, feelings 2/6/4, facts 1/3/1, explan
 - Probable cause of the regression: 13 chat sources, several of them template-generated (fix, context3, identity, reasoning), shifted the mixture toward patterns that fire on unrelated inputs. Not ablated (budget).
 - Decision: v2 stays the default. v3 is in the selector, labelled experimental. `prompts_100` replies for v3 were generated (`runs/v3eval/p100_v3.jsonl`) but not graded.
 Spend: Modal billing for Dec 6 UTC about US$19.50; with Dec 5, about US$20.6 in total.
+
+## E14: v4 (user-reported failures -> targeted data, visible reasoning, 512-token memory)
+Trigger: the owner chatted with v3 and reported (with transcripts): greeting loops after minimal input ("idk", "uh idk", "yes", "hmm"), ignored offers ("Want me to suggest something?" -> "uh, sure!" -> "That's okay!"),
+the apology repair firing on plain statements ("thinking about writing a poem" -> "Oops, my bad"), an invented name after a teasing greeting ("hi how are you ya dinguas" -> "Nice to meet you, Dr. Rachel Kim!"), repeated follow-up
+questions, no real answer to "guess my favourite dessert" or "i'm bored, tell me something fun to do", arithmetic, and forgetting earlier turns. Requests: show the reasoning in the apps, improve it slightly, higher context.
+
+**Diagnosis first (measured, not guessed).** Greeting-style replies to non-greeting user turns were present in the data only in identity/context3 templates and were *legitimate* there (replies to "yo", "morning bro"). The cause was an
+*absence*: no training example for what to say to minimal/disengaged inputs, so the model fell back to its most common opener. Data added (all programmatic, checked against both eval sets and a held-out battery):
+`chat_disengage` (unsure/filler/laugh/bored/"nothing much"/thanks, cold and after a joke/fact/tip/mood/poem), `chat_offers` (accept an offer and deliver, bored suggestions, guessing games, varied food follow-ups, teasing greetings),
+`chat_tinymath` (every small fact: + and - to 20, x to 12, in "Thinking: ... Answer: ..." form), `chat_longctx` (fact, 3-11 natural exchanges, then recall; 150-450 tokens apart), and reasoning/arithmetic rewritten to the
+Thinking/Answer format. Two-digit sums were 0/20 in every variant (the tokenizer splits numbers inconsistently), so they were replaced by an honest "use a calculator" reply instead of a confident wrong answer.
+
+**Attention window.** Major's window is 256 tokens (a ring-buffer KV cache), so after ~8 exchanges early turns are invisible. The window is a header field, so the SFT was run with `--config-json '{"kv_window":512}'` and 512-token rows.
+Board memory with window 512 (host harness): PSRAM peak 7.65 MB of a 7.86 MB budget (97%), against about half that at 256. It fits, with ~3% headroom; on-chip speed will be somewhat slower (attention over 2x the positions, not measured).
+
+**New automatic tests** (checkable answers, seeds and values differ from the training generators): `evals/battery_attractor.txt` (90 inputs that must not get a greeting back; the exact phrasings are held out of training),
+`evals/reasoning_test.txt` (130 problems), `evals/longrecall_test.txt` (60 prompts: fact, 1-9 unrelated questions, ask for it back).
+Caveat: the long-recall prompts use the same *kinds* of facts as the training generator (names, cities, pets, colours, fruit) with unseen values, so this measures a learned skill on those fact types, not recall of arbitrary information.
+
+| Model | greeting-attractor rate (lower is better) | long recall /60 | reasoning correct /130 (honest decline / confidently wrong) |
+|---|---|---|---|
+| v1 | 2% (v1 had the lowest score on the fresh 100 prompts, 16/100) | n/a | n/a |
+| v2 | 47% | 3 | 3 (0 / 127) |
+| v3 | 37% | 13 | 2 (0 / 128) |
+| variant a (v3 data + disengage + fix + new reasoning, window 256) | 20% | 12 | 24 (0 / 106) |
+| variant b | 18% | n/a | 18 |
+| variant c | 14% | n/a | 24 (0 / 106) |
+| control (final data, window 256) | 7% | 16 | 41 (40 / 49) |
+| **v4 (final data, window 512)** | 12% | **53** (10-11 of 12 at every distance up to 9 fillers) | **45** (42 / 43) |
+
+**Fresh 100 prompts, blind (replies shuffled A/B/C), strict:** v2 25, v4 24, control 27. In an earlier round on the same set v2 scored 31, so the grading noise is about +-5 and **general chat quality did not change**; the gains are in the targeted behaviours.
+v4 is worse than v2 on simple facts (0 vs 3 of 25 in this round; facts were already near zero and a single answer moves it). Small sums are memorised only about 60% of the time (e.g. "7 + 8" can come back as 17), so the visible working is not reliable.
+
+**Export check (v4):** parity ok (logit error 3.5e-3, argmax agree, top-5 overlap 0.995), greedy replies identical 10/10, 13.19 MB, fits flash.
+Live check through the public API: after a fact and six unrelated exchanges, "what was my name again?" -> v2 "You told me your name is Cow." (a distractor), v4 "Your name is Orla."
+Spend for this round: three SFT variants $0.66, final pair $0.87 (window 512 $0.50, control $0.37).
