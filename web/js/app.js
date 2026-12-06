@@ -11,7 +11,7 @@ const mobile = matchMedia("(max-width: 860px)");
 let LOGO = "", MARK = "";
 
 const STARTERS = ["Hi! What is your name?", "Tell me a short story about a cat", "Can you suggest something to do on a rainy day?", "Let us chat about food"];
-const MODEL = "major-1";
+let MODEL = "major-1";                                   // the selected model id; the server lists what exists
 
 /* ───────── small helpers ───────── */
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -105,17 +105,24 @@ async function deleteChat(id) {
 }
 
 /* ───────── model menu (one model today: major-1) ───────── */
+function setModel(id) {
+  const m = ui.models.find((x) => x.id === id) || ui.models[0]; if (!m) return;
+  MODEL = m.id; S.model = m.id; store.save();
+  $("modelName").textContent = m.label || m.id;
+  for (const o of $("modelMenu").children) o.setAttribute("aria-selected", String(o.dataset.id === MODEL));
+}
 function buildModelMenu() {
   const m = $("modelMenu"); m.innerHTML = "";
   for (const mod of ui.models) {
     const o = el("div", "opt");
-    o.dataset.id = mod.id; o.setAttribute("role", "option"); o.setAttribute("aria-selected", String(mod.id === MODEL)); o.tabIndex = 0;
-    o.innerHTML = `<span class="n"></span><span class="s">${mod.size_mb} MB</span><span class="d"></span><i class="tick"></i>`;
-    o.querySelector(".n").textContent = mod.id; o.querySelector(".d").textContent = mod.desc;
-    const pick = () => toggleMenu(false);
+    o.dataset.id = mod.id; o.setAttribute("role", "option"); o.tabIndex = 0;
+    o.innerHTML = `<span class="n"></span><span class="d"></span><i class="tick"></i>`;
+    o.querySelector(".n").textContent = mod.label || mod.id; o.querySelector(".d").textContent = mod.desc;
+    const pick = () => { toggleMenu(false); if (mod.id !== MODEL) { setModel(mod.id); toast(`Model: ${mod.label || mod.id}`); } };
     o.addEventListener("click", pick); o.addEventListener("keydown", (e) => { if (e.key === "Enter") pick(); });
     m.append(o);
   }
+  setModel(ui.models.some((x) => x.id === S.model) ? S.model : (ui.models[0] && ui.models[0].id));
 }
 function toggleMenu(open) {
   const m = $("modelMenu"); open = open ?? m.hidden;
@@ -393,7 +400,7 @@ $("scrim").addEventListener("click", () => setSide(false));
   renderThread();
   try {
     await api.init();
-    const m = await api.models(); ui.models = m.models; S.model = MODEL; buildModelMenu();
+    const m = await api.models(); ui.models = m.models; buildModelMenu();
     if (api.token()) { try { ui.user = await api.me(); } catch { ui.user = ""; } }
     renderAcct(); renderChats(); syncFromServer();
   } catch { toast("Could not reach the model server."); renderAcct(); }

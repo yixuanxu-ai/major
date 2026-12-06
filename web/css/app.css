@@ -100,7 +100,7 @@ html[data-side="closed"] #sideOpen{opacity:1;width:34px;margin-right:0;pointer-e
 .opt:hover,.opt:focus-visible{background:var(--s3)}
 .opt .n{font:500 13px var(--mono);color:#fff}.opt .d{grid-column:1;font-size:12px;color:var(--mute);line-height:1.4}
 .opt .s{grid-row:1;grid-column:2;font:11px var(--mono);color:var(--faint);align-self:center}
-.opt .tick{width:7px;height:7px;background:#fff;grid-row:2;grid-column:2;justify-self:end;align-self:center;opacity:0;transform:scale(.4);transition:all .25s var(--spring)}
+.opt .tick{width:7px;height:7px;background:#fff;grid-row:1;grid-column:2;justify-self:end;align-self:center;opacity:0;transform:scale(.4);transition:all .25s var(--spring)}
 .opt[aria-selected="true"] .tick{opacity:1;transform:scale(1)}
 
 /* ───────────────────────────── thread ───────────────────────────── */

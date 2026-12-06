@@ -226,7 +226,7 @@ def unclear_meta_decline(rng):
             out.append([("user", u), ("assistant", rng.choice(UNCLEAR_A))])
     out += single(rng, 160, META)
     out += single(rng, 50, [(DECLINE_U, DECLINE_A)])
-    out += single(rng, 40, [(CODE_U, CODE_A)])
+    out += single(rng, 100, [(CODE_U, CODE_A)])
     out += mash(rng, 220)
     return out
 

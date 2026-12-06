@@ -37,8 +37,10 @@ MAX_ENGINES = int(os.environ.get("MAJOR_MAX_SESSIONS", "8"))
 IDLE_SECONDS = int(os.environ.get("MAJOR_IDLE_SECONDS", "1200"))
 MAX_QUEUE = 4
 
-MODEL_INFO = {  # id -> (file, label, description). One public model.
+MODEL_INFO = {  # id -> (file, label, description). Public models.
     "major-1": ("major-1.cact", "major-1", "43M parameters, 2-bit weights, remembers 512 tokens"),
+    # server only (too much memory for the chip: its cache is 1,024 tokens); the file is never in the public repo
+    "major-1-king-preview": ("major-1-king-preview.cact", "major-1 king preview", "Remembers much longer conversations. Preview, server only."),
 }
 LEGACY_IDS = {"major-v1", "major-v2", "major-v3", "major-v4", "major"}      # older ids (saved chats, old clients) all mean major-1
 
@@ -374,7 +376,7 @@ async def chat(request: Request):
     if not CHAT_ID.match(chat_id) or model not in MODELS or not message:
         raise HTTPException(400, "bad request")
     temp = round(min(max(float(body.get("temp", 0.3)), 0.0), 1.2), 2)
-    max_new = int(min(max(int(body.get("max_new", 120)), 8), 240))
+    max_new = int(min(max(int(body.get("max_new", 256)), 8), 320))
     history = _clean_history(body.get("history"))
     if WAITING >= MAX_QUEUE:
         raise HTTPException(429, "busy")
@@ -423,7 +425,7 @@ async def v1_chat(request: Request):
     if not message:
         raise HTTPException(400, "empty message")
     temp = round(min(max(float(body.get("temperature", 0.3)), 0.0), 1.2), 2)
-    max_new = int(min(max(int(body.get("max_tokens", 120)), 8), 240))
+    max_new = int(min(max(int(body.get("max_tokens", 256)), 8), 320))
     if WAITING >= MAX_QUEUE:
         raise HTTPException(429, "busy, retry shortly")
     cid = "api" + os.urandom(8).hex()

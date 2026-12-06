@@ -365,3 +365,32 @@ v4 is worse than v2 on simple facts (0 vs 3 of 25 in this round; facts were alre
 **Export check (v4):** parity ok (logit error 3.5e-3, argmax agree, top-5 overlap 0.995), greedy replies identical 10/10, 13.19 MB, fits flash.
 Live check through the public API: after a fact and six unrelated exchanges, "what was my name again?" -> v2 "You told me your name is Cow." (a distractor), v4 "Your name is Orla."
 Spend for this round: three SFT variants $0.66, final pair $0.87 (window 512 $0.50, control $0.37).
+
+
+## E15: King Preview (1,024-token memory, jokes, topic statements, "huh?" repairs, a few facts)
+Trigger: owner transcripts. "i'd like a good joke" -> "Hello! How can I help you today?", "i was thinking about aerospace dynamics" -> "Hey, good to see you!", "huh?" drifting, "write hello world in python" -> a greeting; requests for a longer context, longer replies, and "a bit of factual stuff". The owner also warned against "raising examples" until the model "keeps rejecting".
+
+**Data (all programmatic, `major/king.py`).** `chat_kjokes` (40 short jokes, requests, "another one", laugh/groan replies), `chat_ktopics` (80 topics x 15 phrasings; replies ask about the topic and assert nothing), `chat_krephrase`, `chat_kfacts` (about 50 hand-checked facts, 20 capitals),
+`chat_longctx2` (fact, 10-24 exchanges, up to 1,000 tokens, then recall; fillers sampled from the teacher pool), and `chat_fix` rebuilt with 100 code-decline examples (was 40; 220 was tried and cut back on the owner's warning). After de-duplication and the held-out filters the sets are small: jokes 1,025 conversations, topics 2,691, repairs 327, facts 500 (16k tokens), long context 3,377.
+Facts weight 1 of 48 (a tiny set would otherwise repeat about 45 times). Held out of training (`evals/king_heldout.txt`, enforced by the builder and by a leak assertion in `tools/make_king_tests.py`): every phrasing, topic and fact in the tests.
+**Training.** Same recipe as v4 (init from the pretrained checkpoint, QAT from step 0, 20M tokens) with `--seq-len 1024 --batch 64 --config-json '{"kv_window":1024}'`. First attempt crashed at the first evaluation (`KeyError: chat_longctx2`: new sources were not registered in `major/data.py`), after about $0.6; fixed, and resumed from the step-117 checkpoint (`--resume latest`). Total for the round $0.89 (Modal billing report), the last of the owner's $4.
+Export: parity ok (logit error 3.5e-3, argmax agrees, top-5 overlap 1.0), greedy replies identical 8/10, 13.19 MB. **The board check fails by design**: a 1,024-token cache needs 15.2 MB of PSRAM against 7.86 MB, so this model is server only.
+
+| Test (n) | Major 1 | King Preview |
+|---|---|---|
+| Recall after 10 / 16 / 22 filler exchanges, about 400 / 650 / 900 tokens (10 each, window 1,024 vs 512) | 6 / 0 / 0 | **8 / 7 / 9** |
+| Same fact types, 1-9 fillers (60) | 53 | 52 |
+| Jokes, 12 unseen phrasings (reply contains a trained joke, not a greeting) | 4 | **9** |
+| Topic statements, 24 held-out topics (not a greeting) | 21 | 21 |
+| "huh?" repairs (10) | 0 | 4 |
+| Code requests declined (10) | 1 | **1 (not fixed)** |
+| **Ordinary requests refused (30; guard against over-refusal)** | 1 | **0** |
+| Facts trained, asked in new words (30) | 10 | **6** |
+| Facts never trained (31) | 4 | 5 |
+| Arithmetic test (130) | 45 | **26** |
+| Greeting-attractor rate (90) | 12% | 13% |
+
+Honest reading: the memory gain is real and large (the 1,024 window with no training did nothing: 7/30 vs 6/30, header patch only). Jokes and repairs improved. **The facts did not take** (6 vs 10 in trained wording) and the model still invents answers for facts it never saw ("the capital of Sweden is Warsaw").
+**Arithmetic regressed** (26 vs 45), probably because the reasoning data's share of the mixture shrank and the sequence length doubled; not isolated (no budget for a control). Code requests are still mostly not declined. The scorer is strict (a reply that ends "What's on your mind?" counts as a greeting), so some topic "failures" are fair replies.
+No general chat grading was repeated. The owner's transcripts now go: joke request -> a joke; "i was thinking about aerospace dynamics" -> "Sounds good! Take it step by step..." (engaged, not a greeting).
+**Reply length.** On 100 prompts with a 400-token allowance the models stop on their own: median 25 tokens (Major 1) and 23 (King Preview), longest 311 and 223, none hit the cap, none repeated (3-gram repeat > 0.4). The default reply ceiling is therefore raised to 256 (maximum 320, was 120 and 240).

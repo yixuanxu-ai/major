@@ -92,6 +92,8 @@ def main(argv=None):
             models = api.models()
         except ApiError:
             models = None
+        if a.local and models:                               # the King Preview is server only: offline mode has just the chip model
+            models = [m for m in models if m["id"] == "major-1"] or None
         r = ChatApp(api, user, s, "local" if a.local else "hosted", models).run()
         if r == "logout":
             print("signed out"); return

@@ -10,7 +10,7 @@ SETTINGS = os.path.join(CONFIG_DIR, "settings.json")
 AUTH = os.path.join(CONFIG_DIR, "auth.json")
 # Public pointer to the current backend (the static site publishes it). Used only when nothing else says where the server is.
 POINTER = "https://yixuanxu-ai.github.io/major/config.json"
-DEFAULTS = {"theme": "noir", "temp": 0.3, "max_new": 120}
+DEFAULTS = {"theme": "noir", "temp": 0.3, "max_new": 256}
 
 
 def _read(path, default):
@@ -33,6 +33,8 @@ def _write(path, data, private=False):
 
 def load_settings() -> dict:
     s = {**DEFAULTS, **_read(SETTINGS, {})}
+    if s.get("max_new") == 120:                              # the old default
+        s["max_new"] = 256
     if s.get("theme") == "major":                            # renamed
         s["theme"] = "noir"
     return s

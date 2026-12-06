@@ -5,13 +5,6 @@ const motion = root.classList.contains("js");
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
 
-/* the ticker is plain content, so it is built either way */
-const FACTS = ["43.4M parameters", "2-bit weights", "13.2 MB file", "ESP32-S3", "trained from scratch", "1.6B tokens", "512-token memory", "runs on a microcontroller"];
-const track = $("#track");
-if (track) {
-  const one = FACTS.map((t) => `<span class="it">${t}</span>`).join("");
-  track.innerHTML = one + one + one;
-}
 if (!motion) {                                                      // static page for reduced motion
   const say = $("#sayBody");
   if (say) say.innerHTML = '<i>you ›</i> yo whats up<br><i>major ›</i> Hey! What\'s on your mind?';
@@ -79,23 +72,6 @@ const dio = new IntersectionObserver((es) => {
   for (const e of es) if (e.isIntersecting) { $$("b[data-final]", e.target).forEach((b, i) => setTimeout(() => decode(b), i * 140)); dio.unobserve(e.target); }
 }, { threshold: 0.6 });
 for (const s of $$("[data-decode]")) { $$("b[data-final]", s).forEach((b) => (b.textContent = b.dataset.final.replace(/[0-9A-Za-z]/g, "·"))); dio.observe(s); }
-
-/* ───────── ticker: drifts, and your scrolling pushes it ───────── */
-{
-  const t = track; let x = 0, dir = -1, boost = 0, last = performance.now();
-  const loop = (now) => {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    const dy = scrollY - lastY; lastY = scrollY;
-    if (Math.abs(dy) > 0.5) { boost = Math.min(900, boost + Math.abs(dy) * 6); dir = dy > 0 ? -1 : 1; }
-    boost *= Math.pow(0.04, dt);
-    x += dir * (46 + boost) * dt;
-    const w = t.scrollWidth / 3;
-    if (x <= -w) x += w; if (x > 0) x -= w;
-    t.style.transform = `translate3d(${x}px,0,0)`;
-    requestAnimationFrame(loop);
-  };
-  requestAnimationFrame(loop);
-}
 
 /* ───────── magnetic buttons ───────── */
 for (const b of $$(".mag")) {

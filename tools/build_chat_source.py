@@ -14,7 +14,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from major import chatfix, cloze, disengage, identity, longctx, offers, reasoning  # noqa: E402
+from major import chatfix, cloze, disengage, identity, king, longctx, offers, reasoning  # noqa: E402
 from major.data import ShardWriter, doc_hash, fit_chat, reject_reason  # noqa: E402
 from major.synth import contaminated  # noqa: E402
 from major.tokenizer import Tokenizer  # noqa: E402
@@ -24,7 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("which", choices=["identity", "reasoning", "cloze", "fix", "disengage", "offers", "longctx", "tinymath"])
+    ap.add_argument("which", choices=["identity", "reasoning", "cloze", "fix", "disengage", "offers", "longctx", "tinymath", "kjokes", "ktopics", "krephrase", "kfacts", "longctx2"])
     ap.add_argument("out")
     ap.add_argument("--n", type=int, default=3500)
     ap.add_argument("--seed", type=int, default=0)
@@ -36,13 +36,15 @@ def main():
     from tools.make_context_data import load_convs
     convs = {"identity": lambda: identity.build(a.seed), "reasoning": lambda: reasoning.build(a.n, a.seed),
              "cloze": lambda: cloze.build(a.seed), "fix": lambda: chatfix.build(a.seed), "disengage": lambda: disengage.build(a.seed), "offers": lambda: offers.build(a.seed), "tinymath": lambda: chatfix.tiny_table(__import__("random").Random(a.seed), 3),
+             "kjokes": lambda: king.build_jokes(a.seed), "ktopics": lambda: king.build_topics(a.seed), "krephrase": lambda: king.build_rephrase(a.seed), "kfacts": lambda: king.build_facts(a.seed),
+             "longctx2": lambda: longctx.build(tok, [c for n in ("chat_synth_t", "chat_followup_t", "chat_knowledge") for c in load_convs(tok, a.pools_root, n)], 3500, a.seed + 1, budget=1000, kmin=10, kmax=24),
              "longctx": lambda: longctx.build(tok, [c for n in ("chat_synth_t", "chat_followup_t", "chat_knowledge") for c in load_convs(tok, a.pools_root, n)], 4500, a.seed)}[a.which]()
     from major.synth import mentions_eval_topic
     evalp = [l.strip() for f in ("prompts_100.txt", "prompts_v3.txt") for l in open(os.path.join(ROOT, "evals", f))
              if l.strip() and not l.startswith("#")]
     tr, va = ShardWriter(f"{a.out}/train/000", True), ShardWriter(f"{a.out}/val/000", True)
     norm = lambda t: " ".join(re.sub(r"[^a-z0-9 ]", " ", t.lower()).split())
-    battery = {norm(x) for l in open(os.path.join(ROOT, "evals", "battery_attractor.txt")) if l.strip() and not l.startswith("#") for x in l.strip().split("||")}
+    battery = {norm(x) for f in ("battery_attractor.txt", "king_heldout.txt") for l in open(os.path.join(ROOT, "evals", f)) if l.strip() and not l.startswith("#") for x in l.strip().split("||")}
     st = dict(built=len(convs), battery=0, topic=0, contaminated=0, filtered=0, dup=0, too_long=0, train_docs=0, val_docs=0)
     seen, dropped = set(), []
     for conv in convs:

@@ -16,7 +16,7 @@
 <tr><td><code>model</code></td><td>One of the ids from <code>/api/v1/models</code>. Default <code>major-v2</code>.</td></tr>
 <tr><td><code>messages</code></td><td>Alternating <code>user</code> / <code>assistant</code> turns ending with a user turn. <code>system</code> messages are ignored (the model has no system prompt). Only the last 40 exchanges are used, and the model attends to the last 256 tokens.</td></tr>
 <tr><td><code>temperature</code></td><td>0 to 1.2, default 0.3.</td></tr>
-<tr><td><code>max_tokens</code></td><td>8 to 240, default 120.</td></tr>
+<tr><td><code>max_tokens</code></td><td>8 to 320, default 256.</td></tr>
 <tr><td><code>stream</code></td><td><code>true</code> for server-sent events in the OpenAI chunk format.</td></tr></table>
 <pre><code id="ex1"></code></pre>
 <p>Replies that show their working are split: <code>message.content</code> is the answer and <code>message.reasoning</code> holds the working. A reply that is only an answer has no <code>reasoning</code> field.</p>

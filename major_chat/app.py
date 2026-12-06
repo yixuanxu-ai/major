@@ -246,7 +246,7 @@ class ChatApp:
             opts = [(f"{v:.1f}", v, d) for v, d in ((0.0, "most predictable"), (0.1, ""), (0.2, ""), (0.3, "default"), (0.5, "a little varied"), (0.7, "varied"), (1.0, "wild"))]
             self.selector.show("Temperature", opts, self.s["temp"], self.set_temp)
         elif cmd == "length":
-            opts = [(str(v), v, d) for v, d in ((40, "short"), (80, ""), (120, "default"), (180, ""), (240, "longest"))]
+            opts = [(str(v), v, d) for v, d in ((60, "short"), (120, ""), (180, ""), (256, "default"), (320, "longest"))]
             self.selector.show("Reply length (tokens)", opts, self.s["max_new"], self.set_len)
         elif cmd == "resume":
             self.resume()

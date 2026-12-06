@@ -47,11 +47,12 @@ def _tok_len(tok, conv):
     return len(tok.encode(" ".join(f"{r}: {t}" for r, t in conv))) + 6 * len(conv)
 
 
-def build(tok, convs, n=3000, seed=0, budget=500):
+def build(tok, convs, n=3000, seed=0, budget=500, kmin=3, kmax=11):
     rng = random.Random(seed)
     pool = _fillers(convs, rng)
-    out, i = [], 0
-    while len(out) < n and i < len(pool) - 20:
+    out, tries = [], 0
+    while len(out) < n and tries < n * 6:
+        tries += 1
         st, qs, ans, vals = rng.choice(FACTS)
         v = rng.choice(vals)
         stmt = rng.choice(st).format(v=v)
@@ -61,10 +62,11 @@ def build(tok, convs, n=3000, seed=0, budget=500):
             a = f"You said your {rel} is {v}."
         else:
             q, a = rng.choice(qs), ans.format(v=v)
-        k = rng.randint(3, 11)
+        k = rng.randint(kmin, kmax)
+        picks = rng.sample(pool, min(len(pool), kmax + 2))              # sampled, not consumed, so long chains can reuse the pool
         conv = [("user", stmt), ("assistant", rng.choice(["Nice to know!", "Got it, thanks for telling me!", "Cool, I'll remember that for this chat.", "Noted! What else is on your mind?"]))]
-        for _ in range(k):
-            conv += list(zip(("user", "assistant"), pool[i])); i += 1
+        for fi in range(k):
+            conv += list(zip(("user", "assistant"), picks[fi]))
             if _tok_len(tok, conv) > budget - 40:
                 break
         conv += [("user", q), ("assistant", a)]
