@@ -284,3 +284,13 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.35)}
 .auth-go:hover{opacity:.88}.auth-go:disabled{opacity:.5;cursor:default}
 .auth-switch{margin:8px 0 0;font-size:13.5px;color:var(--mute);text-align:center}
 .linkish{background:none;border:0;color:#fff;text-decoration:underline;text-underline-offset:3px;padding:0;font:inherit;cursor:pointer}
+
+/* confirmation popup (reuses the dialog look) */
+.auth.confirm{width:min(380px,92vw);gap:6px}
+.auth.confirm h2{font-size:18px;font-weight:600;margin-bottom:2px}
+.auth.confirm .hint{margin:0 0 14px;line-height:1.55}
+.cf-btns{display:flex;gap:10px;justify-content:flex-end}
+.cf-btns .ghost,.cf-btns .auth-go{height:40px;padding:0 18px;border-radius:3px;font-size:14px;font-weight:500}
+.cf-btns .ghost{border:1px solid var(--line2);color:#fff}.cf-btns .ghost:hover,.cf-btns .ghost:focus-visible{border-color:#fff}
+.auth-go.danger{background:#fff;color:#000}.auth-go.danger:hover{background:#ff5a5a;color:#000;opacity:1}
+.cf-btns button:focus-visible{outline:2px solid #fff;outline-offset:2px}

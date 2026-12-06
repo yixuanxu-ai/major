@@ -12,10 +12,12 @@
   <link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="assets/logo/png/apple-touch-icon.png">
   <link rel="preload" href="fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
+  <script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("js")</script>
   <link rel="stylesheet" href="css/landing.css">
 </head>
 <body>
 <header class="nav">
+  <i class="bar" id="bar"></i>
   <div class="wrap">
     <a href="./" aria-label="Major"><img src="assets/logo/wordmark-major-white.svg" alt="Major"></a>
     <nav class="links">
@@ -30,48 +32,51 @@
 </header>
 
 <main>
-  <div class="hero"><div class="wrap">
-    <img class="mk" src="assets/logo/mark-white.svg" alt="">
-    <h1>A language model small enough for a microcontroller.</h1>
-    <p>Major 1 has 43 million parameters and 2-bit weights. The whole model is a 13 MB file that fits in the flash of an ESP32-S3. Talk to it here, running on a normal computer, or on the chip itself.</p>
-    <div class="cta"><a class="btn" href="chat/">Start chatting</a><a class="btn ghost" href="paper/">Read the paper</a></div>
+  <div class="hero" id="hero"><canvas id="field" aria-hidden="true"></canvas><div class="wrap">
+    <div class="mk" id="mk" title="Replay"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="137.00 74.00 106.00 102.00" fill="currentColor" fill-rule="evenodd"><path class="p0" d="M137.11 175.69C137.05 175.52 137.02 167.05 137.06 156.88L137.12 138.38L155.56 138.31L173.99 138.25L174.06 156.64C174.10 166.75 174.04 175.25 173.95 175.52L173.77 176.00L155.50 176.00C141.12 176.00 137.21 175.93 137.11 175.69Z"/><path class="p1" d="M174.15 137.85C173.90 137.20 173.99 103.81 174.24 103.15C174.37 102.82 175.51 101.55 176.79 100.34C178.07 99.12 180.29 97.00 181.72 95.62C183.15 94.25 184.62 92.84 184.99 92.50C185.36 92.16 187.51 90.13 189.76 88.00C192.02 85.87 194.71 83.34 195.74 82.38C196.76 81.41 198.68 79.59 200.01 78.31C201.33 77.04 202.91 75.55 203.52 75.01L204.62 74.01L223.38 74.01C233.69 74.01 242.27 74.10 242.44 74.21C242.68 74.36 242.75 78.14 242.76 91.77L242.77 109.12L240.69 111.12C235.51 116.11 227.19 124.07 225.14 126.00C222.66 128.34 218.46 132.30 218.25 132.50C218.18 132.57 216.82 133.89 215.22 135.44L212.31 138.25L193.31 138.25L174.30 138.25L174.15 137.85Z"/></svg></div>
+    <h1 data-split>A language model small enough for a microcontroller.</h1>
+    <p class="rv" style="--d:.55s">Major 1 has 43 million parameters and 2-bit weights. The whole model is a 13 MB file that fits in the flash of an ESP32-S3. Talk to it here, running on a normal computer, or on the chip itself.</p>
+    <div class="cta rv" style="--d:.7s"><a class="btn mag" href="chat/">Start chatting</a><a class="btn ghost mag" href="paper/">Read the paper</a></div>
   </div></div>
 
-  <div class="wrap specs" id="specs">
-    <div class="spec"><b>43.4M</b><span>Parameters</span></div>
-    <div class="spec"><b>2-bit</b><span>Weights</span></div>
-    <div class="spec"><b>13.2 MB</b><span>Model file</span></div>
-    <div class="spec"><b>ESP32-S3</b><span>Target chip</span></div>
+  <div class="ticker" id="ticker" aria-hidden="true"><div class="track" id="track"></div></div>
+
+  <div class="wrap specs" id="specs" data-decode>
+    <div class="spec"><b data-final="43.4M">43.4M</b><span>Parameters</span></div>
+    <div class="spec"><b data-final="2-bit">2-bit</b><span>Weights</span></div>
+    <div class="spec"><b data-final="13.2 MB">13.2 MB</b><span>Model file</span></div>
+    <div class="spec"><b data-final="ESP32-S3">ESP32-S3</b><span>Target chip</span></div>
   </div>
 
   <section id="how"><div class="wrap">
-    <div class="eyebrow">How it works</div>
-    <h2>Trained from scratch, squeezed to fit.</h2>
-    <p class="lede">Major 1 is not a trimmed-down big model. It starts from random weights, reads about 1.5 billion tokens of text, then learns to chat from a small set of conversations.</p>
-    <div class="grid">
-      <div class="card"><div class="n">01</div><h3>Pretrained from scratch</h3><p>Web text, stories and encyclopedia pages teach it English. No larger model's weights are used.</p></div>
-      <div class="card"><div class="n">02</div><h3>Trained to be tiny</h3><p>Weights are trained in 2 bits from the start, so compressing them costs little quality.</p></div>
-      <div class="card"><div class="n">03</div><h3>Taught to chat</h3><p>A final stage on short conversations gives it a name, manners and the habit of answering questions.</p></div>
+    <div class="eyebrow rvy">How it works</div>
+    <h2 data-split data-view>Trained from scratch, squeezed to fit.</h2>
+    <p class="lede rvy">Major 1 is not a trimmed-down big model. It starts from random weights, reads about 1.5 billion tokens of text, then learns to chat from a small set of conversations.</p>
+    <div class="grid" data-stagger>
+      <div class="card rvy"><div class="n">01</div><h3>Pretrained from scratch</h3><p>Web text, stories and encyclopedia pages teach it English. No larger model's weights are used.</p></div>
+      <div class="card rvy"><div class="n">02</div><h3>Trained to be tiny</h3><p>Weights are trained in 2 bits from the start, so compressing them costs little quality.</p></div>
+      <div class="card rvy"><div class="n">03</div><h3>Taught to chat</h3><p>A final stage on short conversations gives it a name, manners and the habit of answering questions.</p></div>
     </div>
   </div></section>
 
   <section id="honest"><div class="wrap">
-    <div class="eyebrow">Limits</div>
-    <h2>Small model, honest about it.</h2>
-    <div class="honest">
-      <div><h4>Good at</h4><ul><li>Friendly, short conversation</li><li>Simple everyday questions</li><li>Short poems and simple explanations</li></ul></div>
-      <div><h4>Not good at</h4><ul><li>Facts: it gets things wrong</li><li>Code, long answers, hard maths</li><li>Anything that needs the internet</li></ul></div>
+    <div class="eyebrow rvy">Limits</div>
+    <h2 data-split data-view>Small model, honest about it.</h2>
+    <div class="honest" data-stagger>
+      <div class="rvy"><h4>Good at</h4><ul><li>Friendly, short conversation</li><li>Simple everyday questions</li><li>Short poems and simple explanations</li></ul></div>
+      <div class="rvy"><h4>Not good at</h4><ul><li>Facts: it gets things wrong</li><li>Code, long answers, hard maths</li><li>Anything that needs the internet</li></ul></div>
     </div>
-    <div class="say"><i>you ›</i> who are you?<br><i>major ›</i> I'm Major, a small language model.</div>
+    <div class="say rvy" id="say" aria-label="Example replies from Major 1"><div class="say-h mono"><span>real replies from major 1</span><i class="dot"></i></div><div class="say-b" id="sayBody"><noscript><i>you ›</i> hey<br><i>major ›</i> Hey! What's on your mind?</noscript></div></div>
   </div></section>
 
   <section class="cta2"><div class="wrap">
-    <div class="eyebrow">Try it</div>
-    <h2>Ask it something.</h2>
-    <a class="btn" href="chat/">Open chat</a>
+    <div class="eyebrow rvy">Try it</div>
+    <h2 data-split data-view>Ask it something.</h2>
+    <a class="btn mag" href="chat/">Open chat</a>
   </div></section>
 </main>
 
 <div class="wrap"><footer><span>Major 1 is an AI and can make mistakes.</span><span>43M parameters · 2-bit weights</span></footer></div>
+<script src="js/landing.js"></script>
 </body>
 </html>

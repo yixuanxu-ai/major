@@ -15,6 +15,7 @@ from prompt_toolkit.key_binding import KeyBindings
 from prompt_toolkit.layout import (BufferControl, ConditionalContainer, Dimension, Float, FloatContainer, FormattedTextControl, HSplit, Layout, Window)
 from prompt_toolkit.layout.menus import CompletionsMenu
 from prompt_toolkit.layout.processors import BeforeInput
+from prompt_toolkit.mouse_events import MouseEventType
 from prompt_toolkit.styles import Style
 
 from . import __version__
@@ -22,8 +23,19 @@ from .client import Api, ApiError, LocalEngine, new_chat_id, local_paths
 from .config import save_settings
 from .themes import DESCRIPTIONS, ORDER, style_dict
 
+class ScrollText(FormattedTextControl):
+    """Transcript control that scrolls with the mouse wheel / trackpad (we keep our own scroll offset)."""
+    def __init__(self, *a, on_scroll=None, **k):
+        super().__init__(*a, **k); self.on_scroll = on_scroll
+
+    def mouse_handler(self, ev):
+        if ev.event_type == MouseEventType.SCROLL_UP: self.on_scroll(3); return None
+        if ev.event_type == MouseEventType.SCROLL_DOWN: self.on_scroll(-3); return None
+        return NotImplemented
+
+
 COMMANDS = [
-    ("/new", "start a new chat"), ("/resume", "open a saved chat"), ("/model", "choose the model"), ("/theme", "choose a colour theme"), ("/temp", "temperature: steadier or more varied"),
+    ("/new", "start a new chat"), ("/resume", "open a saved chat"), ("/model", "choose the model"), ("/mouse", "wheel scrolling on or off (off = select text freely)"), ("/theme", "choose a colour theme"), ("/temp", "temperature: steadier or more varied"),
     ("/length", "maximum reply length"), ("/whoami", "show who you are signed in as"), ("/logout", "sign out and exit"), ("/help", "show commands and keys"),
     ("/quit", "exit"),
 ]
@@ -225,6 +237,9 @@ class ChatApp:
             self.help()
         elif cmd == "model":
             self.selector.show("Model", [(m["id"], m["id"], m.get("desc", "")) for m in self.models], self.model_id, self.set_model)
+        elif cmd == "mouse":
+            self.s["mouse"] = not self.s.get("mouse", True); save_settings(self.s)
+            self.say("mouse wheel scrolling on (hold shift or option to select text)" if self.s["mouse"] else "mouse wheel scrolling off")
         elif cmd == "theme":
             self.selector.show("Theme", [(n, n, DESCRIPTIONS[n]) for n in ORDER], self.s["theme"], self.set_theme)
         elif cmd == "temp":
@@ -246,7 +261,7 @@ class ChatApp:
             self.say(f"unknown command /{cmd} · type / to see the list")
 
     def help(self):
-        rows = [f"  {n:<9} {d}" for n, d in COMMANDS] + ["", "  ↑ ↓ pgup pgdn   scroll the chat      home / end   top / bottom", "  ctrl+p / ctrl+n   earlier prompts      ctrl+c   stop a reply",
+        rows = [f"  {n:<9} {d}" for n, d in COMMANDS] + ["", "  wheel, ↑ ↓ pgup pgdn   scroll the chat      home / end   top / bottom", "  ctrl+p / ctrl+n   earlier prompts      ctrl+c   stop a reply",
                                                           "  ctrl+d   quit            tab   complete a command"]
         self.msgs.append({"role": "assistant", "text": "Commands\n" + "\n".join(rows), "meta": ""})
         self.off = 0
@@ -450,7 +465,7 @@ class ChatApp:
         @kb.add("c-d", eager=True)
         def _(e): e.app.exit()
 
-        transcript = Window(FormattedTextControl(self.transcript_fragments, focusable=False), wrap_lines=False, always_hide_cursor=True, style="class:root")
+        transcript = Window(ScrollText(self.transcript_fragments, focusable=False, on_scroll=scroll), wrap_lines=False, always_hide_cursor=True, style="class:root")
         self.transcript = transcript
         inp = Window(BufferControl(self.buf, input_processors=[BeforeInput([("class:accent", "› ")])]), height=Dimension(min=1, max=1), wrap_lines=False, style="class:root")
         selw = ConditionalContainer(Window(FormattedTextControl(self.selector.fragments), width=Dimension(min=34, max=72), height=Dimension(min=3), style="class:menu"), filter=Condition(lambda: self.selector.open))
@@ -467,7 +482,7 @@ class ChatApp:
             Float(content=selw),
         ])
         app = Application(layout=Layout(root, focused_element=inp), key_bindings=kb, style=Style.from_dict(style_dict(self.s["theme"])), full_screen=True,
-                          refresh_interval=0.12, mouse_support=False, erase_when_done=True)
+                          refresh_interval=0.12, mouse_support=Condition(lambda: self.s.get("mouse", True)), erase_when_done=True)
 
         def after_render(_):
             ri = transcript.render_info

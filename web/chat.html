@@ -108,6 +108,13 @@
   <p class="auth-switch"><span id="authAsk">No account?</span> <button type="button" id="authToggle" class="linkish">Create one</button></p>
 </form>
 
+<div class="auth-back" id="cfBack" hidden></div>
+<div class="auth confirm" id="cf" role="alertdialog" aria-modal="true" aria-labelledby="cfTitle" aria-describedby="cfText" hidden>
+  <h2 id="cfTitle"></h2>
+  <p class="hint" id="cfText"></p>
+  <div class="cf-btns"><button class="ghost" id="cfNo" type="button">Cancel</button><button class="auth-go danger" id="cfYes" type="button">Delete</button></div>
+</div>
+
 <div class="toast mono" id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="js/app.js"></script>
 </body>

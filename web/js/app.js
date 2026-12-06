@@ -77,8 +77,28 @@ function newChat() {
   ui.chat = null; ui.stick = true; renderChats(); renderThread(); $("input").focus();
   if (mobile.matches) setSide(false);
 }
-function deleteChat(id) {
+/* in-page confirmation popup; resolves true only on the red button. Cancel is focused first so Enter never deletes by accident. */
+function ask(title, text, yes = "Delete") {
+  return new Promise((res) => {
+    const box = $("cf"), back = $("cfBack"), ok = $("cfYes"), no = $("cfNo"), prev = document.activeElement;
+    $("cfTitle").textContent = title; $("cfText").textContent = text; ok.textContent = yes;
+    box.hidden = back.hidden = false; no.focus();
+    const done = (v) => {
+      box.hidden = back.hidden = true; ok.onclick = no.onclick = back.onclick = null; document.removeEventListener("keydown", key, true);
+      if (prev && prev.focus) prev.focus(); res(v);
+    };
+    const key = (e) => {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(false); }
+      else if (e.key === "Tab") { e.preventDefault(); (document.activeElement === no ? ok : no).focus(); }
+    };
+    document.addEventListener("keydown", key, true);
+    ok.onclick = () => done(true); no.onclick = back.onclick = () => done(false);
+  });
+}
+async function deleteChat(id) {
   if (ui.busy && ui.chat === id) return toast("Stop the reply first.");
+  const c = store.byId(id);
+  if (!(await ask("Delete this chat?", `"${(c && c.title) || "New chat"}" will be deleted${ui.user ? " from your account too" : ""}. This can't be undone.`))) return;
   store.remove(id); if (ui.user) api.deleteChat(id).catch(() => {});
   if (ui.chat === id) { ui.chat = null; renderThread(); }
   renderChats();
@@ -272,9 +292,9 @@ $("exportChat").addEventListener("click", () => {
   const a = el("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain" })); a.download = `major-chat-${new Date().toISOString().slice(0, 10)}.txt`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 });
-$("clearAll").addEventListener("click", () => {
+$("clearAll").addEventListener("click", async () => {
   if (!S.chats.length) return toast("No chats to delete.");
-  if (!confirm(ui.user ? "Delete all chats, including the ones saved to your account?" : "Delete all chats in this browser?")) return;
+  if (!(await ask("Delete all chats?", ui.user ? "Every chat will be deleted, including the ones saved to your account. This can't be undone." : "Every chat in this browser will be deleted. This can't be undone.", "Delete all"))) return;
   store.clearAll(); if (ui.user) api.deleteAllChats().catch(() => {}); ui.chat = null; renderChats(); renderThread(); sheet(false);
 });
 
@@ -335,7 +355,7 @@ $("auth").addEventListener("submit", async (e) => {
 });
 $("acct").addEventListener("click", async () => {
   if (!ui.user) return authShow(true, "in");
-  if (!confirm(`Sign out of ${ui.user}? Your chats stay saved on your account.`)) return;
+  if (!(await ask("Sign out?", `You will be signed out of ${ui.user}. Your chats stay saved on your account.`, "Sign out"))) return;
   await api.logout(); ui.user = ""; store.clearAll(); ui.chat = null; renderAcct(); renderChats(); renderThread();
 });
 
