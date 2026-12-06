@@ -157,7 +157,7 @@ function userTurn(text) {
 }
 function botTurn(text, meta, isLast) {
   const { t, m } = turnEl("bot");
-  const body = el("div", "body"); body.replaceChildren(renderReply(text || "", null));
+  const body = el("div", "body"); body.replaceChildren(renderReply(text || "", null, (body._st = {})));
   const mt = el("div", "meta");
   m.append(body, mt);
   fillMeta(mt, text, meta, isLast, t);
@@ -238,7 +238,7 @@ async function send(raw) {
       else if (ev.t) {
         if (!started) { started = true; think.remove(); body.append(caret); }
         acc += ev.t;
-        if (/^\s*Thinking:/.test(acc)) { body.replaceChildren(renderReply(acc, caret)); toBottom(); }
+        if (/^\s*Thinking:/.test(acc)) { body.replaceChildren(renderReply(acc, caret, (body._st = body._st || {}))); toBottom(); }
         else { const s = el("span", "ch"); s.textContent = ev.t; body.insertBefore(s, caret); toBottom(); }
       } else if (ev.done) stats = { tokens: ev.tokens, ms: ev.ms };
       else if (ev.error) errMsg = ev.error;
@@ -250,7 +250,7 @@ async function send(raw) {
   acc = acc.trim();
   if (errMsg && !acc) { body.innerHTML = ""; const m = el("span", "err"); m.textContent = errMsg; body.append(m); }
   else if (!acc) body.textContent = stopped ? "(stopped)" : "(no reply)";
-  else body.replaceChildren(renderReply(acc, null));
+  else body.replaceChildren(renderReply(acc, null, (body._st = body._st || {})));
 
   if (acc && !errMsg) {
     const m = { ...(stats || { stopped: true }) };

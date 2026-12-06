@@ -65,14 +65,20 @@ class Selector:
         self.index = next((i for i, it in enumerate(items) if it[1] == current), 0)
 
     def fragments(self):
-        w = max([len(self.title)] + [len(i[0]) + len(i[2]) + 6 for i in self.items]) + 4
-        w = min(max(w, 34), 70)
+        try:
+            cols = get_app().output.get_size().columns
+        except Exception:                                             # noqa: BLE001
+            cols = 100
+        lw = max([len(i[0]) for i in self.items] + [4]) + 2                          # name column, then the description
+        w = max([len(self.title) + 2, 34] + [5 + lw + len(i[2]) + 1 for i in self.items])
+        w = max(24, min(w, cols - 4))
         out = [("class:menu.title", " " + self.title.ljust(w - 1) + "\n")]
         for i, (label, value, desc) in enumerate(self.items):
             sel = i == self.index
-            txt = f" {'›' if sel else ' '} {label}"
-            out.append(("class:menu.sel" if sel else "class:menu", txt.ljust(max(0, w - len(desc) - 2)) + (desc + " " if True else "")))
-            out[-1] = (out[-1][0], out[-1][1].ljust(w) + "\n")
+            room = max(0, w - 4 - lw - 1)
+            d = desc if len(desc) <= room else (desc[:max(0, room - 1)] + "…" if room > 1 else "")
+            row = f" {'›' if sel else ' '} {label.ljust(lw)}{d}"
+            out.append(("class:menu.sel" if sel else "class:menu", row.ljust(w) + "\n"))
         out.append(("class:menu.dim", " ↑↓ choose · enter select · esc cancel".ljust(w) + "\n"))
         return out[:-1] + [(out[-1][0], out[-1][1].rstrip("\n"))]
 
@@ -133,6 +139,7 @@ class ChatApp:
                 if m.get("partial") and not t:
                     add([("class:accent", glyph), ("class:dim", "thinking")]); continue
                 if mt:
+                    add([("class:accent", glyph), ("class:reasonbar", "│ "), ("class:faint", "thinking")]); first = False
                     for ln in self._wrap(mt.group(1), W - 6):
                         add([("class:accent", glyph if first else "   "), ("class:reasonbar", "│ "), ("class:reason", ln)]); first = False
                     if mt.group(2) is not None:
@@ -468,7 +475,7 @@ class ChatApp:
         transcript = Window(ScrollText(self.transcript_fragments, focusable=False, on_scroll=scroll), wrap_lines=False, always_hide_cursor=True, style="class:root")
         self.transcript = transcript
         inp = Window(BufferControl(self.buf, input_processors=[BeforeInput([("class:accent", "› ")])]), height=Dimension(min=1, max=1), wrap_lines=False, style="class:root")
-        selw = ConditionalContainer(Window(FormattedTextControl(self.selector.fragments), width=Dimension(min=34, max=72), height=Dimension(min=3), style="class:menu"), filter=Condition(lambda: self.selector.open))
+        selw = ConditionalContainer(Window(FormattedTextControl(self.selector.fragments), width=Dimension(min=34, max=110), height=Dimension(min=3), style="class:menu"), filter=Condition(lambda: self.selector.open))
         body = HSplit([
             Window(FormattedTextControl(self.header), height=1, style="class:root"),
             transcript,

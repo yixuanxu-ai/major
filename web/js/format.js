@@ -31,14 +31,22 @@ export function splitReply(text) {
   return { think: m[1].trim(), answer: (m[2] || "").trim(), hasAnswer: m[2] !== undefined };
 }
 
-export function renderReply(text, caret) {
+// st = per-message state {userOpen}: the thinking block is open while the model is still thinking, folds once the answer starts, and a click overrides both.
+export function renderReply(text, caret, st = {}) {
   const sp = splitReply(text);
   const box = document.createDocumentFragment();
   if (!sp) { const d = document.createElement("div"); d.innerHTML = format(text); box.append(...d.childNodes); return box; }
-  const r = document.createElement("div"); r.className = "reason";
-  r.innerHTML = '<div class="rl">Reasoning</div>';
-  const t = document.createElement("div"); t.className = "rt"; t.textContent = sp.think; r.append(t);
-  box.append(r);
+  const open = st.userOpen !== undefined ? st.userOpen : !sp.hasAnswer && !!caret;
+  const r = document.createElement("div"); r.className = "reason" + (open ? " open" : "");
+  const h = document.createElement("button"); h.type = "button"; h.className = "rl"; h.setAttribute("aria-expanded", String(open));
+  h.innerHTML = '<i class="chev" aria-hidden="true"></i><span>Thinking</span><em></em>';
+  h.querySelector("em").textContent = sp.think.replace(/\s+/g, " ").slice(0, 70);
+  h.addEventListener("click", () => {
+    const now = !r.classList.contains("open"); r.classList.toggle("open", now); h.setAttribute("aria-expanded", String(now)); st.userOpen = now;
+  });
+  const w = document.createElement("div"); w.className = "rw";
+  const t = document.createElement("div"); t.className = "rt"; t.textContent = sp.think; w.append(t);
+  r.append(h, w); box.append(r);
   if (sp.hasAnswer || !caret) {
     const a = document.createElement("div"); a.className = "ans"; a.innerHTML = format(sp.answer || "");
     box.append(a);

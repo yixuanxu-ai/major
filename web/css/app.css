@@ -253,10 +253,19 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.35)}
   .menu{min-width:min(340px,calc(100vw - 28px))}
 }
 
-/* reasoning block: the model's visible working, set apart from the answer */
+/* reasoning block: the model's visible working, set apart from the answer. Collapsible: open while thinking, folds when the answer starts. */
 .reason{margin:2px 0 12px;padding:2px 0 2px 14px;border-left:1px solid var(--line2);animation:fade .35s var(--ease) both}
-.reason .rl{font:500 10px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--faint);margin-bottom:7px}
-.reason .rt{font:13px/1.65 var(--mono);color:var(--mute);white-space:pre-wrap;overflow-wrap:anywhere}
+.reason .rl{display:flex;align-items:center;gap:8px;width:100%;max-width:100%;padding:2px 0;background:none;border:0;cursor:pointer;text-align:left;
+  font:500 10px/1.4 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--faint);transition:color .2s}
+.reason .rl:hover{color:var(--mute)}
+.reason .rl .chev{width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .25s var(--ease);flex:none;margin-right:2px}
+.reason.open .rl .chev{transform:rotate(45deg)}
+.reason .rl em{font-style:normal;letter-spacing:0;text-transform:none;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;opacity:1;transition:opacity .2s}
+.reason.open .rl em{opacity:0;width:0}
+.reason .rw{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease)}
+.reason.open .rw{grid-template-rows:1fr}
+.reason .rt{min-height:0;overflow:hidden;font:13px/1.65 var(--mono);color:var(--mute);white-space:pre-wrap;overflow-wrap:anywhere;padding-top:0}
+.reason.open .rt{padding-top:6px}
 .ans p:first-child{margin-top:0}
 
 /* ───── start screen: a plain "How can I help?" ───── */

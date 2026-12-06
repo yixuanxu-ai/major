@@ -16,7 +16,7 @@ DESCRIPTIONS = {"noir": "black and white (default)", "paper": "light, warm paper
 def style_dict(name):
     name = "noir" if name == "major" else name          # the default used to be called "major"
     bg, fg, dim, faint, acc, reas, mbg, msel_bg, msel_fg = THEMES.get(name, THEMES["noir"])
-    return {"": f"{fg} bg:{bg}", "root": f"{fg} bg:{bg}", "dim": dim, "faint": faint, "accent": f"bold {acc}", "user": f"bold {acc}", "bot": fg, "reason": f"italic {reas}",
+    return {"": f"{fg} bg:{bg}", "root": f"{fg} bg:{bg}", "dim": dim, "faint": faint, "accent": f"bold {acc}", "user": f"bold {acc}", "bot": fg, "reason": f"{dim}",
             "reasonbar": faint, "err": "#ff6b6b", "hr": faint,
             "menu": f"{fg} bg:{mbg}", "menu.sel": f"{msel_fg} bg:{msel_bg}", "menu.dim": f"{dim} bg:{mbg}", "menu.title": f"bold {acc} bg:{mbg}",
             "completion-menu": f"bg:{mbg} {fg}", "completion-menu.completion": f"bg:{mbg} {fg}", "completion-menu.completion.current": f"bg:{msel_bg} {msel_fg}",
