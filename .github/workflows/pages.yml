@@ -27,5 +27,6 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
+      - run: sleep 20                  # the deploy step sometimes looks for the uploaded artifact before GitHub can serve it
       - id: deployment
         uses: actions/deploy-pages@v4
