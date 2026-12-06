@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Full Pill UI with Resizable Right Canvas</title>
+
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/lucide@0.400.0/dist/umd/lucide.min.js"></script>
+
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        background: #000;
+        font-family: system-ui, sans-serif;
+        color: white;
+        height: 100vh;
+        overflow: hidden;
+        user-select: none;
+      }
+
+      /* =========================
+         EXPANDABLE SIDEBAR PANEL
+      ========================= */
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 56px;
+        background: #0f0f0f;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: flex-start;
+        padding: 24px 8px;
+        box-sizing: border-box;
+        z-index: 20;
+        transition: width 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+        overflow: hidden;
+      }
+
+      .sidebar.open {
+        width: 240px;
+        padding: 24px 16px;
+      }
+
+      .side-group {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        align-items: center;
+        width: 100%;
+      }
+
+      .sidebar.open .side-group {
+        align-items: flex-start;
+      }
+
+      .side-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        user-select: none;
+        position: relative;
+        transition: background 0.12s ease, width 0.3s cubic-bezier(0.25, 1, 0.5, 1), border-radius 0.15s;
+        color: rgba(255, 255, 255, 0.65);
+        flex-shrink: 0;
+        text-decoration: none;
+        box-sizing: border-box;
+      }
+
+      .sidebar.open .side-btn {
+        width: 100%;
+        border-radius: 12px;
+        justify-content: flex-start;
+        padding: 0 12px;
+        gap: 12px;
+      }
+
+      .side-btn:hover {
+        background: #1a1a1a;
+        color: rgba(255, 255, 255, 1);
+      }
+
+      .lucide-icon {
+        width: 16px;
+        height: 16px;
+        stroke-width: 1.75; 
+        flex-shrink: 0;
+      }
+
+      .btn-label {
+        font-size: 14px;
+        white-space: nowrap;
+        opacity: 0;
+        transition: opacity 0.15s ease;
+        display: none;
+      }
+
+      .sidebar.open .btn-label {
+        display: inline;
+        opacity: 1;
+      }
+
+      .profile-container {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #1e1e1e;
+        flex-shrink: 0;
+      }
+
+      /* Sidebar Tooltips */
+      .side-btn .tooltip {
+        position: absolute;
+        left: 55px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: #111;
+        padding: 6px 10px;
+        border-radius: 8px;
+        font-size: 12px;
+        white-space: nowrap;
+        opacity: 0;
+        pointer-events: none;
+        transition: 0.15s ease;
+        z-index: 30;
+      }
+
+      .side-btn:hover:not(.open-active) .tooltip {
+        opacity: 1;
+      }
+
+      .sidebar.open .side-btn .tooltip {
+        display: none; 
+      }
+
+      /* Recent projects panel */
+      .projects-panel {
+        width: 100%;
+        margin-top: 24px;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+        display: none;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .sidebar.open .projects-panel {
+        display: flex;
+        opacity: 1;
+      }
+
+      .projects-title {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        opacity: 0.4;
+        padding-left: 12px;
+        margin-bottom: 4px;
+      }
+
+      .project-item {
+        padding: 10px 12px;
+        border-radius: 12px;
+        cursor: pointer;
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.7);
+        transition: background 0.12s, color 0.12s;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .project-item:hover {
+        background: #141414;
+        color: #fff;
+      }
+
+      /* =========================
+         CENTER HOME VIEW DESIGN
+      ========================= */
+      .icon-container {
+        position: absolute;
+        top: 50%;
+        left: calc(50% + 28px);
+        transform: translate(-50%, -50%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1;
+        pointer-events: none;
+        transition: left 0.3s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.2s ease;
+      }
+
+      body.sidebar-expanded .icon-container {
+        left: calc(50% + 120px);
+      }
+
+      .center-icon {
+        max-width: 120px;
+        max-height: 120px;
+        object-fit: contain;
+        opacity: 0.8;
+      }
+
+      /* =========================
+         SPLIT WORKSPACE WORKBENCH
+      ========================= */
+      .workspace-layout {
+        position: fixed;
+        top: 0;
+        bottom: 84px; /* leaves breathing space for floating pill container */
+        left: 56px;
+        right: 0;
+        display: flex;
+        z-index: 5;
+        box-sizing: border-box;
+        transition: left 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+      }
+
+      body.sidebar-expanded .workspace-layout {
+        left: 240px;
+      }
+
+      /* Left text conversational data feedback feed */
+      .workspace-feed {
+        flex: 1;
+        padding: 40px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+        box-sizing: border-box;
+        height: 100%;
+      }
+
+      /* Custom minimalist scrollbar styling */
+      .workspace-feed::-webkit-scrollbar {
+        width: 4px;
+      }
+      .workspace-feed::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 2px;
+      }
+
+      .feed-title-banner {
+        font-size: 24px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+        line-height: 1.3;
+        color: #fff;
+        border-left: 2px solid #fff;
+        padding-left: 16px;
+      }
+
+      .model-response-card {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        animation: fadeIn 0.4s ease forwards;
+      }
+
+      .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+
+      .metric-box {
+        background: #0f0f0f;
+        border: 1px solid rgba(255,255,255,0.02);
+        border-radius: 16px;
+        padding: 16px;
+      }
+
+      .metric-num {
+        font-size: 20px;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+
+      .metric-lbl {
+        font-size: 12px;
+        opacity: 0.5;
+      }
+
+      /* 📦 Attached Image Interactive Toggle Box Component */
+      .toggle-attachment-box {
+        background: #0f0f0f;
+        border: 1px solid rgba(255,255,255,0.04);
+        border-radius: 16px;
+        padding: 14px 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+        transition: background 0.12s, border-color 0.12s;
+        margin-top: 8px;
+        max-width: 320px;
+      }
+
+      .toggle-attachment-box:hover {
+        background: #141414;
+        border-color: rgba(255,255,255,0.1);
+      }
+
+      .attachment-meta {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .attachment-title {
+        font-size: 13px;
+        font-weight: 500;
+      }
+
+      .attachment-status {
+        font-size: 11px;
+        opacity: 0.4;
+        margin-top: 2px;
+      }
+
+      /* Right visual media editing canvas block */
+      .workspace-canvas {
+        position: relative;
+        background: #050505;
+        border-left: 1px solid rgba(255,255,255,0.05);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        height: 100%;
+        min-width: 280px;
+        box-sizing: border-box;
+      }
+
+      /* Resize handle slider trigger edge */
+      .canvas-resizer {
+        position: absolute;
+        top: 0;
+        left: -3px;
+        bottom: 0;
+        width: 6px;
+        cursor: col-resize;
+        z-index: 15;
+        background: transparent;
+        transition: background 0.15s;
+      }
+
+      .canvas-resizer:hover, .canvas-resizer.dragging {
+        background: rgba(255, 255, 255, 0.15);
+      }
+
+      .canvas-viewport {
+        width: 85%;
+        height: 85%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        overflow: auto;
+      }
+
+      /* Dynamic layout scrollbars for larger image overflow assets */
+      .canvas-viewport::-webkit-scrollbar {
+        width: 4px;
+        height: 4px;
+      }
+      .canvas-viewport::-webkit-scrollbar-thumb {
+        background: rgba(255,255,255,0.15);
+        border-radius: 2px;
+      }
+
+      .canvas-asset {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        border-radius: 8px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+      }
+
+      /* In-canvas editor tool menus overlay block */
+      .canvas-toolbar {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        background: rgba(15, 15, 15, 0.85);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        border: 1px solid rgba(255,255,255,0.03);
+        border-radius: 999px;
+        padding: 6px;
+        display: flex;
+        gap: 6px;
+        z-index: 10;
+      }
+
+      .tool-icon-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: rgba(255,255,255,0.6);
+        cursor: pointer;
+        transition: background 0.12s, color 0.12s;
+      }
+
+      .tool-icon-btn:hover, .tool-icon-btn.active {
+        background: rgba(255,255,255,0.08);
+        color: #fff;
+      }
+
+      /* =========================
+         FIXED BOTTOM WORK PILL CONTAINER
+      ========================= */
+      .container {
+        position: fixed;
+        bottom: 0;
+        left: 56px;
+        width: calc(100% - 56px);
+        padding-bottom: 40px;
+        display: flex;
+        justify-content: center;
+        background: linear-gradient(transparent, #000 40%);
+        z-index: 10;
+        transition: left 0.3s cubic-bezier(0.25, 1, 0.5, 1), width 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+      }
+
+      body.sidebar-expanded .container {
+        left: 240px;
+        width: calc(100% - 240px);
+      }
+
+      .bar {
+        width: 680px;
+        display: flex;
+        gap: 10px;
+        align-items: flex-end;
+      }
+
+      /* =========================
+         UPLOAD & MESSAGE PILL INPUT
+      ========================= */
+      .uploadBtn {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: #0f0f0f;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        user-select: none;
+        position: relative;
+        transition: background 0.12s ease;
+        flex-shrink: 0;
+        margin-bottom: 2px;
+      }
+
+      .uploadBtn:hover {
+        background: #141414;
+      }
+
+      .plus {
+        font-size: 20px;
+        opacity: 0.8;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        line-height: 1;
+        margin-top: -2px; 
+      }
+
+      .uploadBtn .tooltip {
+        position: absolute;
+        bottom: 55px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #111;
+        padding: 6px 10px;
+        border-radius: 8px;
+        font-size: 12px;
+        white-space: nowrap;
+        opacity: 0;
+        pointer-events: none;
+        transition: 0.15s ease;
+      }
+
+      .uploadBtn:hover .tooltip {
+        opacity: 1;
+      }
+
+      .input {
+        flex: 1;
+        background: #0f0f0f;
+        border-radius: 24px;
+        padding: 12px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        box-sizing: border-box;
+        max-width: calc(100% - 120px);
+        transition: all 0.35s cubic-bezier(0.25, 1, 0.5, 1);
+        max-height: 220px; 
+      }
+
+      .input.empty {
+        border-radius: 999px;
+        flex-direction: row;
+        align-items: center;
+        max-height: 48px;
+        gap: 0px;
+      }
+
+      .preview-track {
+        display: flex;
+        gap: 10px;
+        width: 100%;
+        height: 150px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scroll-behavior: smooth;
+        padding-bottom: 4px;
+      }
+
+      .preview-track::-webkit-scrollbar {
+        height: 4px;
+      }
+      .preview-track::-webkit-scrollbar-thumb {
+        background: #222;
+        border-radius: 2px;
+      }
+
+      @keyframes popIn {
+        0% { opacity: 0; transform: scale(0.92); }
+        100% { opacity: 1; transform: scale(1); }
+      }
+
+      .preview-item {
+        position: relative;
+        height: 150px;
+        min-width: 120px;
+        max-width: 240px;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #050505;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      }
+
+      .preview-media {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+
+      .remove-btn {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        background: rgba(0, 0, 0, 0.75);
+        color: #fff;
+        border: none;
+        border-radius: 50%;
+        width: 20px;
+        height: 20px;
+        cursor: pointer;
+        font-size: 10px;
+        line-height: 20px;
+        text-align: center;
+        padding: 0;
+        z-index: 3;
+        transition: background 0.1s, transform 0.1s;
+      }
+
+      .remove-btn:hover {
+        background: #e03131;
+        transform: scale(1.05);
+      }
+
+      .input-wrapper {
+        width: 100%;
+        display: flex;
+        align-items: center;
+      }
+
+      .input input {
+        width: 100%;
+        background: transparent;
+        border: none;
+        outline: none;
+        color: white;
+        font-size: 14px;
+      }
+
+      .placeholder {
+        opacity: 0.5;
+        font-size: 14px;
+      }
+
+      /* =========================
+         GENERAL SELECTION PILLS
+      ========================= */
+      .wrap {
+        position: relative;
+        flex-shrink: 0;
+        margin-bottom: 2px;
+      }
+
+      .btn {
+        background: #0f0f0f;
+        border-radius: 999px;
+        padding: 12px 14px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        user-select: none;
+        transition: background 0.12s ease;
+      }
+
+      .btn:hover {
+        background: #141414;
+      }
+
+      .arrow {
+        opacity: 0.5;
+        font-size: 12px;
+      }
+
+      .menu {
+        position: absolute;
+        bottom: 52px;
+        right: 0;
+        width: 260px;
+        background: #0f0f0f;
+        border-radius: 15px;
+        padding: 6px;
+        box-shadow: 0 -18px 40px rgba(0,0,0,0.6);
+        z-index: 10;
+      }
+
+      .item {
+        padding: 12px;
+        border-radius: 12px;
+        cursor: pointer;
+        background: #0f0f0f;
+        transition: background 0.12s ease;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .item:hover {
+        background: #1a1a1a;
+      }
+
+      .title {
+        font-size: 14px;
+      }
+
+      .desc {
+        font-size: 12px;
+        opacity: 0.55;
+      }
+
+      /* =========================
+         UNIFIED NATIVE AUTH MODAL
+      ========================= */
+      .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 100;
+        animation: fadeIn 0.2s ease forwards;
+      }
+
+      .modal-card {
+        background: #0f0f0f;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 24px;
+        width: 340px;
+        padding: 32px 28px;
+        box-sizing: border-box;
+        position: relative;
+        box-shadow: 0 30px 60px rgba(0,0,0,0.4);
+        animation: scaleUp 0.2s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+      }
+
+      .modal-close {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        background: transparent;
+        border: none;
+        color: rgba(255, 255, 255, 0.35);
+        cursor: pointer;
+        font-size: 14px;
+        transition: color 0.12s;
+        padding: 0;
+      }
+
+      .modal-close:hover {
+        color: #fff;
+      }
+
+      .modal-header {
+        text-align: left;
+        margin-bottom: 24px;
+      }
+
+      .brand-title {
+        font-size: 16px;
+        font-weight: 500;
+        letter-spacing: -0.01em;
+        margin-bottom: 6px;
+      }
+
+      .brand-subtitle {
+        font-size: 13px;
+        opacity: 0.55;
+        line-height: 1.4;
+      }
+
+      .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+
+      .form-input {
+        background: #0f0f0f;
+        border: 1px solid rgba(255, 255, 255, 0.04);
+        border-radius: 999px;
+        padding: 12px 16px;
+        color: white;
+        font-size: 14px;
+        outline: none;
+        transition: background 0.12s, border-color 0.12s;
+        box-sizing: border-box;
+        width: 100%;
+      }
+
+      .form-input:focus {
+        background: #141414;
+        border-color: rgba(255, 255, 255, 0.1);
+      }
+
+      .submit-btn {
+        background: #1a1a1a;
+        color: #fff;
+        border: none;
+        border-radius: 999px;
+        padding: 12px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.12s, transform 0.1s;
+        width: 100%;
+        box-sizing: border-box;
+      }
+
+      .submit-btn:hover {
+        background: #222;
+      }
+
+      .modal-footer {
+        text-align: center;
+        font-size: 12px;
+        opacity: 0.55;
+        margin-top: 20px;
+      }
+
+      .auth-toggle {
+        color: #fff;
+        text-decoration: none;
+        cursor: pointer;
+        font-weight: 500;
+        margin-left: 4px;
+      }
+
+      @keyframes fadeIn {
+        from { opacity: 0; } to { opacity: 1; }
+      }
+      @keyframes scaleUp {
+        from { transform: scale(0.97); opacity: 0; }
+        to { transform: scale(1); opacity: 1; }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="root"></div>
+
+    <script>
+      const e = React.createElement;
+      const { useState, useRef, useEffect } = React;
+
+      /* =========================
+         TOOLS DROP-DOWN
+      ========================= */
+      function ToolSelector({ isOpen, onToggle }) {
+        const [value, setValue] = useState("Tools");
+
+        const toolsList = [
+          { name: "remove", desc: "Removes the segmented part." },
+          { name: "focus", desc: "Blurs the segmented part." },
+          { name: "blackout", desc: "Masks the back parts with black." },
+          { name: "lines", desc: "Outlines the highlighted parts with white cartoonish lines." },
+        ];
+
+        return e(
+          "div",
+          { className: "wrap dropdown-container" },
+
+          e(
+            "div",
+            { className: "btn", onClick: (ev) => { ev.stopPropagation(); onToggle(); } },
+            e("span", null, value),
+            e("span", { className: "arrow" }, isOpen ? "▲" : "▼")
+          ),
+
+          isOpen
+            ? e(
+                "div",
+                { className: "menu" },
+                toolsList.map((tool) =>
+                  e(
+                    "div",
+                    {
+                      key: tool.name,
+                      className: "item",
+                      onClick: () => {
+                        setValue(tool.name);
+                        onToggle();
+                      },
+                    },
+                    e("div", { className: "title", style: { textTransform: "capitalize" } }, tool.name),
+                    e("div", { className: "desc" }, tool.desc)
+                  )
+                )
+              )
+            : null
+        );
+      }
+
+      /* =========================
+         MODEL PICKER
+      ========================= */
+      function ModelSelector({ isOpen, onToggle }) {
+        const [value, setValue] = useState("m.1 mini");
+
+        const items = [
+          { name: "m.1 mini", desc: "For quick color mapping." },
+          { name: "m.2 mini", desc: "For the most ambiguous images." },
+        ];
+
+        return e(
+          "div",
+          { className: "wrap dropdown-container" },
+
+          e(
+            "div",
+            { className: "btn", onClick: (ev) => { ev.stopPropagation(); onToggle(); } },
+            e("span", null, value),
+            e("span", { className: "arrow" }, isOpen ? "▲" : "▼")
+          ),
+
+          isOpen
+            ? e(
+                "div",
+                { className: "menu" },
+                items.map((item) =>
+                  e(
+                    "div",
+                    {
+                      key: item.name,
+                      className: "item",
+                      onClick: () => {
+                        setValue(item.name);
+                        onToggle();
+                      },
+                    },
+                    e("div", { className: "title" }, item.name),
+                    e("div", { className: "desc" }, item.desc)
+                  )
+                )
+              )
+            : null
+        );
+      }
+
+      /* =========================
+         MAIN APP
+      ========================= */
+      function App() {
+        const [files, setFiles] = useState([]); 
+        const [text, setText] = useState("");
+        const [activeMenu, setActiveMenu] = useState(null); 
+        const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+        const [isAuthOpen, setIsAuthOpen] = useState(false);
+        const [modalView, setModalView] = useState("login"); 
+        
+        /* New Canvas/Conversation View Flow States */
+        const [hasSubmittedChat, setHasSubmittedChat] = useState(false);
+        const [submittedPrompt, setSubmittedPrompt] = useState("");
+        const [canvasWidth, setCanvasWidth] = useState(520); 
+        const [activeCanvasTool, setActiveCanvasTool] = useState("pointer");
+        const [isCanvasVisible, setIsCanvasVisible] = useState(true);
+
+        const fileInputRef = useRef(null);
+        const trackRef = useRef(null);
+        const isDraggingRef = useRef(false);
+
+        useEffect(() => {
+          if (isSidebarOpen) {
+            document.body.classList.add('sidebar-expanded');
+            if (hasSubmittedChat) {
+              setIsCanvasVisible(false);
+            }
+          } else {
+            document.body.classList.remove('sidebar-expanded');
+          }
+        }, [isSidebarOpen, hasSubmittedChat]);
+
+        useEffect(() => {
+          const handleGlobalClick = (event) => {
+            if (!event.target.closest('.dropdown-container')) {
+              setActiveMenu(null);
+            }
+          };
+          document.addEventListener('click', handleGlobalClick);
+          return () => document.removeEventListener('click', handleGlobalClick);
+        }, []);
+
+        useEffect(() => {
+          if (window.lucide) {
+            window.lucide.createIcons();
+          }
+        }, [files.length, isSidebarOpen, hasSubmittedChat, isCanvasVisible]); 
+
+        /* Handle Dynamic Canvas Resizing Calculations */
+        useEffect(() => {
+          const handleMouseMove = (e) => {
+            if (!isDraggingRef.current) return;
+            const computedWidth = window.innerWidth - e.clientX;
+            if (computedWidth > 280 && computedWidth < window.innerWidth - 300) {
+              setCanvasWidth(computedWidth);
+            }
+          };
+
+          const handleMouseUp = () => {
+            isDraggingRef.current = false;
+            document.body.style.cursor = 'default';
+            const resizer = document.querySelector('.canvas-resizer');
+            if (resizer) resizer.classList.remove('dragging');
+          };
+
+          window.addEventListener('mousemove', handleMouseMove);
+          window.addEventListener('mouseup', handleMouseUp);
+          return () => {
+            window.removeEventListener('mousemove', handleMouseMove);
+            window.removeEventListener('mouseup', handleMouseUp);
+          };
+        }, []);
+
+        const handleFileChange = (ev) => {
+          const uploadedFiles = Array.from(ev.target.files);
+          const newFiles = uploadedFiles.map((file) => ({
+            id: Math.random().toString(36).substr(2, 9),
+            url: URL.createObjectURL(file),
+            isVideo: file.type.startsWith("video/")
+          }));
+          
+          if (newFiles.length > 0) {
+            setFiles((prev) => [...prev, ...newFiles]);
+          }
+          ev.target.value = "";
+        };
+
+        const triggerUpload = () => {
+          if (fileInputRef.current) {
+            fileInputRef.current.click();
+          }
+        };
+
+        const removeFile = (idToRemove, urlToRemove) => {
+          URL.revokeObjectURL(urlToRemove);
+          setFiles((prev) => prev.filter((file) => file.id !== idToRemove));
+        };
+
+        const toggleMenu = (menuName) => {
+          setActiveMenu(prev => prev === menuName ? null : menuName);
+        };
+
+        /* Simulation execution logic for chatting action */
+        const handleChatSubmit = () => {
+          if (!text.trim() && files.length === 0) return;
+          setSubmittedPrompt(text.trim() || "Image masking pipeline operation request");
+          setHasSubmittedChat(true);
+          setIsSidebarOpen(false); // Collapses the left side panel cleanly as requested
+          setIsCanvasVisible(true);
+          setText("");
+        };
+
+        const hasFiles = files.length > 0;
+
+        return e(
+          "div",
+          null,
+
+          /* 🎛️ Expandable Left Sidebar Panel */
+          e(
+            "div",
+            { className: `sidebar ${isSidebarOpen ? "open" : ""}` },
+            
+            e(
+              "div",
+              { className: "side-group" },
+              e(
+                "div",
+                { 
+                  className: `side-btn ${isSidebarOpen ? "open-active" : ""}`, 
+                  onClick: () => setIsSidebarOpen(!isSidebarOpen) 
+                },
+                e("i", { "data-lucide": "menu", className: "lucide-icon" }),
+                e("span", { className: "btn-label" }, "Close Sidebar"),
+                e("div", { className: "tooltip" }, "Open side bar")
+              ),
+              e(
+                "div",
+                { className: "side-btn" },
+                e("i", { "data-lucide": "plus-circle", className: "lucide-icon" }),
+                e("span", { className: "btn-label" }, "New project"),
+                e("div", { className: "tooltip" }, "New project")
+              ),
+              e(
+                "div",
+                { className: "side-btn" },
+                e("i", { "data-lucide": "search", className: "lucide-icon" }),
+                e("span", { className: "btn-label" }, "Search projects"),
+                e("div", { className: "tooltip" }, "Search projects")
+              ),
+
+              e(
+                "div",
+                { className: "projects-panel" },
+                e("div", { className: "projects-title" }, "Recent Projects"),
+                e("div", { className: "project-item" }, "Project Alpha"),
+                e("div", { className: "project-item" }, "Project Beta")
+              )
+            ),
+
+            e(
+              "div",
+              { className: "side-group" },
+              e(
+                "div",
+                { className: "side-btn" },
+                e("i", { "data-lucide": "settings", className: "lucide-icon" }),
+                e("span", { className: "btn-label" }, "Settings"),
+                e("div", { className: "tooltip" }, "Settings")
+              ),
+              e(
+                "div",
+                { className: "side-btn", onClick: () => { setModalView("login"); setIsAuthOpen(true); } },
+                e(
+                  "div",
+                  { className: "profile-container" },
+                  e("i", { "data-lucide": "user", className: "lucide-icon", style: { width: "14px", height: "14px" } })
+                ),
+                e("span", { className: "btn-label" }, "Profile Identity"),
+                e("div", { className: "tooltip" }, "Profile")
+              )
+            )
+          ),
+          
+          /* 🎯 Center Icon Element (Removes completely when workspace session active) */
+          !hasSubmittedChat
+            ? e(
+                "div",
+                { className: "icon-container" },
+                e("img", {
+                  src: "icon.png",
+                  className: "center-icon",
+                  alt: "Center Icon",
+                  onError: (ev) => { ev.target.style.display = 'none'; } 
+                })
+              )
+            : null,
+
+          /* 🗺️ Split Panel Workspace Layout Workbench View */
+          hasSubmittedChat
+            ? e(
+                "div",
+                { className: "workspace-layout" },
+                
+                /* Left Conversational Log Metrics Area */
+                e(
+                  "div",
+                  { className: "workspace-feed" },
+                  e("div", { className: "feed-title-banner" }, submittedPrompt),
+                  
+                  e(
+                    "div",
+                    { className: "model-response-card" },
+                    e("p", { style: { fontSize: "14px", opacity: "0.8", margin: "0", lineHeight: "1.5" } }, 
+                      "Target isolated item features extracted. Initial segmentations mapped safely inside preview container."
+                    ),
+                    e(
+                      "div",
+                      { className: "metrics-grid" },
+                      e(
+                        "div",
+                        { className: "metric-box" },
+                        e("div", { className: "metric-num" }, "42.3%"),
+                        e("div", { className: "metric-lbl" }, "Mask Coverage")
+                      ),
+                      e(
+                        "div",
+                        { className: "metric-box" },
+                        e("div", { className: "metric-num" }, "24"),
+                        e("div", { className: "metric-lbl" }, "Tracking Keypoints")
+                      )
+                    )
+                  )
+                ),
+
+                /* Right Visual Editing Canvas Area (Fully Resizeable) */
+                e(
+                  "div",
+                  { className: "workspace-canvas", style: { width: `${canvasWidth}px` } },
+                  
+                  /* Resizer Bar Edge Handle */
+                  e("div", { 
+                    className: "canvas-resizer",
+                    onMouseDown: (ev) => {
+                      isDraggingRef.current = true;
+                      document.body.style.cursor = 'col-resize';
+                      ev.currentTarget.classList.add('dragging');
+                    }
+                  }),
+
+                  /* Floating Internal Overlay Drawing Editing Tools Toolbar Menu */
+                  e(
+                    "div",
+                    { className: "canvas-toolbar" },
+                    e("div", { 
+                      className: `tool-icon-btn ${activeCanvasTool === 'pointer' ? 'active' : ''}`,
+                      onClick: () => setActiveCanvasTool('pointer')
+                    }, e("i", { "data-lucide": "mouse-pointer", className: "lucide-icon" })),
+                    e("div", { 
+                      className: `tool-icon-btn ${activeCanvasTool === 'pen' ? 'active' : ''}`,
+                      onClick: () => setActiveCanvasTool('pen')
+                    }, e("i", { "data-lucide": "pen-tool", className: "lucide-icon" })),
+                    e("div", { 
+                      className: `tool-icon-btn ${activeCanvasTool === 'brush' ? 'active' : ''}`,
+                      onClick: () => setActiveCanvasTool('brush')
+                    }, e("i", { "data-lucide": "brush", className: "lucide-icon" })),
+                    e("div", { 
+                      className: `tool-icon-btn ${activeCanvasTool === 'eraser' ? 'active' : ''}`,
+                      onClick: () => setActiveCanvasTool('eraser')
+                    }, e("i", { "data-lucide": "eraser", className: "lucide-icon" }))
+                  ),
+
+                  /* Main Display Window Viewport Box */
+                  e(
+                    "div",
+                    { className: "canvas-viewport" },
+                    hasFiles
+                      ? (files[0].isVideo
+                          ? e("video", { src: files[0].url, className: "canvas-asset", controls: true, autoPlay: true, muted: true })
+                          : e("img", { src: files[0].url, className: "canvas-asset", alt: "Canvas operations view" }))
+                      : e("div", { style: { opacity: 0.3, fontSize: "14px" } }, "No asset layout submitted.")
+                  )
+                )
+              )
+            : null,
+
+          /* Bottom Active Work Area Pill Row Container */
+          e(
+            "div",
+            { className: "container" },
+            e(
+              "div",
+              { className: "bar" },
+
+              e("input", {
+                type: "file",
+                ref: fileInputRef,
+                onChange: handleFileChange,
+                accept: "image/*,video/*",
+                multiple: true,
+                style: { display: "none" }
+              }),
+
+              e(
+                "div",
+                { className: "uploadBtn", onClick: triggerUpload },
+                e("div", { className: "plus" }, "+"),
+                e("div", { className: "tooltip" }, "Upload images/videos")
+              ),
+
+              e(
+                "div",
+                { className: `input ${!hasFiles ? "empty" : ""}` },
+                
+                hasFiles && !hasSubmittedChat
+                  ? e(
+                      "div",
+                      { className: "preview-track", ref: trackRef },
+                      files.map((file) =>
+                        e(
+                          "div",
+                          { className: "preview-item", key: file.id },
+                          e("button", { className: "remove-btn", onClick: () => removeFile(file.id, file.url) }, "✕"),
+                          file.isVideo
+                            ? e("video", { src: file.url, className: "preview-media", muted: true })
+                            : e("img", { src: file.url, className: "preview-media", alt: "Uploaded asset" })
+                        )
+                      )
+                    )
+                  : null,
+
+                e(
+                  "div",
+                  { className: "input-wrapper" },
+                  hasFiles || hasSubmittedChat
+                    ? e("input", {
+                        value: text,
+                        onChange: (ev) => setText(ev.target.value),
+                        onKeyDown: (ev) => { if (ev.key === 'Enter') handleChatSubmit(); },
+                        placeholder: "What color to find?",
+                        autoFocus: true
+                      })
+                    : e(
+                        "div",
+                        { className: "placeholder", onClick: triggerUpload, style: { cursor: 'pointer', width: '100%' } },
+                        "Drop me an image or video. I'm ready."
+                      )
+                )
+              ),
+
+              e(ToolSelector, { 
+                isOpen: activeMenu === 'tools', 
+                onToggle: () => toggleMenu('tools') 
+              }),
+
+              e(ModelSelector, { 
+                isOpen: activeMenu === 'model', 
+                onToggle: () => toggleMenu('model') 
+              })
+            )
+          ),
+
+          /* 🔒 Native fjuice id Auth Popup Modal Overlay */
+          isAuthOpen
+            ? e(
+                "div",
+                { className: "modal-overlay", onClick: () => setIsAuthOpen(false) },
+                e(
+                  "div",
+                  { className: "modal-card", onClick: (ev) => ev.stopPropagation() },
+                  
+                  e("button", { className: "modal-close", onClick: () => setIsAuthOpen(false) }, "✕"),
+
+                  modalView === "login"
+                    ? e(
+                        "div",
+                        null,
+                        e(
+                          "div",
+                          { className: "modal-header" },
+                          e("div", { className: "brand-title" }, "Sign in with fjuice id"),
+                          e("div", { className: "brand-subtitle" }, "Connect seamlessly to save your project configurations.")
+                        ),
+                        e(
+                          "div",
+                          { className: "form-group" },
+                          e("input", { type: "text", className: "form-input", placeholder: "Username or email" }),
+                          e("input", { type: "password", className: "form-input", placeholder: "Password" })
+                        ),
+                        e("button", { className: "submit-btn", onClick: () => setIsAuthOpen(false) }, "Continue"),
+                        e(
+                          "div",
+                          { className: "modal-footer" },
+                          e("span", null, "New to fjuice?"),
+                          e("span", { className: "auth-toggle", onClick: () => setModalView("signup") }, "Create identity")
+                        )
+                      )
+                    : e(
+                        "div",
+                        null,
+                        e(
+                          "div",
+                          { className: "modal-header" },
+                          e("div", { className: "brand-title" }, "Create fjuice id"),
+                          e("div", { className: "brand-subtitle" }, "Join us to store and track your localized highlight history.")
+                        ),
+                        e(
+                          "div",
+                          { className: "form-group" },
+                          e("input", { type: "text", className: "form-input", placeholder: "Username" }),
+                          e("input", { type: "email", className: "form-input", placeholder: "Email address" }),
+                          e("input", { type: "password", className: "form-input", placeholder: "Password" })
+                        ),
+                        e("button", { className: "submit-btn", onClick: () => setIsAuthOpen(false) }, "Register"),
+                        e(
+                          "div",
+                          { className: "modal-footer" },
+                          e("span", null, "Already have an identity?"),
+                          e("span", { className: "auth-toggle", onClick: () => setModalView("login") }, "Log in")
+                        )
+                      )
+                )
+              )
+            : null
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById("root")).render(e(App));
+    </script>
+  </body>
+</html>
