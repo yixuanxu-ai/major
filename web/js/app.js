@@ -10,7 +10,7 @@ const ui = { chat: null, busy: false, ctrl: null, models: [], stick: true, intro
 const mobile = matchMedia("(max-width: 860px)");
 let LOGO = "", MARK = "";
 
-const STARTERS = ["Explain how a magnet works", "Write a two-line poem about the sea", "Give me a tip for studying", "Tell me a fun fact"];
+const STARTERS = ["Hi! What is your name?", "Tell me a short story about a cat", "Can you suggest something to do on a rainy day?", "Let us chat about food"];
 const MODEL = "major-1";
 
 /* ───────── small helpers ───────── */

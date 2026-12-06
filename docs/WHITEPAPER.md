@@ -4,7 +4,7 @@
 
 ## Abstract
 
-Major is an English chat model with 43.36M parameters and 2-bit weights. Its 13.19 MB file fits in the 16 MB flash of an ESP32-S3, and its working memory fits the chip's 8 MB of PSRAM, tightly. We use the Needle 2 architecture exactly, train it from random initialisation on a budget of a few tens of US dollars, and always test the deployed numerics, not the full-precision weights. The model is good at short friendly conversation and weak at facts, arithmetic and anything that needs knowledge. On a blind, strict read of 100 fresh prompts it scores about 25 to 31 out of 100 (grading noise ±5). On standard zero-shot commonsense benchmarks it sits between GPT-2 and the smallest modern open models, far below models that saw hundreds of times more text (section 6, in progress). The public model, **Major 1**, was reached through four internal checkpoints; this report describes what changed between them and what did not improve.
+Major is an English chat model with 43.36M parameters and 2-bit weights. Its 13.19 MB file fits in the 16 MB flash of an ESP32-S3, and its working memory fits the chip's 8 MB of PSRAM, tightly. We use the Needle 2 architecture exactly, train it from random initialisation on a budget of a few tens of US dollars, and always test the deployed numerics, not the full-precision weights. The model is good at short friendly conversation and weak at facts, arithmetic and anything that needs knowledge. On a blind, strict read of 100 fresh prompts it scores about 25 to 31 out of 100 (grading noise ±5). On standard zero-shot commonsense benchmarks it sits between GPT-2 and the smallest modern open models, far below models that saw hundreds of times more text (section 6). The public model, **Major 1**, was reached through four internal checkpoints; this report describes what changed between them and what did not improve.
 
 ## 1. Goal and constraints
 
@@ -80,8 +80,28 @@ The long-recall result is the one the wider window buys: the same data at window
 
 ## 6. Benchmarks against other small models
 
-*In progress: the comparison run (ARC-Easy, ARC-Challenge, PIQA, HellaSwag, zero-shot, full test sets) has not finished, and no Major number is reported here until it has.*
+![Major 1 against small open models on four zero-shot benchmarks](benchmarks.png)
 
+We scored Major and five small open models with one protocol: zero-shot multiple choice, each answer scored by its log-likelihood after the question, normalised by length (`acc_norm`), on the **full** test sets (ARC-Easy 2,376, ARC-Challenge 1,172, PIQA 1,838, HellaSwag 10,042). The same code ran on every model. Major was scored with its deployed numerics (2-bit weights, int8 KV cache). We checked the harness on GPT-2 and SmolLM2-135M, whose numbers match the published ones to within a point or so.
+
+| Model | Params | ARC-E | ARC-C | PIQA | HellaSwag | Mean |
+|---|---|---|---|---|---|---|
+| **Major 1** | 43M | 36.2 | 23.0 | 57.2 | 28.8 | 36.3 |
+| Major pretrained base (before chat tuning) | 43M | 35.1 | 24.5 | 56.4 | 28.5 | 36.1 |
+| GPT-2 | 124M | 39.5 | 22.7 | 62.5 | 31.1 | 39.0 |
+| Pythia-160M | 160M | 39.6 | 23.6 | 62.0 | 30.3 | 38.9 |
+| SmolLM2-135M | 135M | 58.6 | 29.6 | 68.5 | 43.1 | 50.0 |
+| LFM2-350M | 350M | 66.2 | 39.3 | 69.5 | 49.0 | 56.0 |
+| Qwen2.5-0.5B | 494M | 58.7 | 32.4 | 70.0 | 52.1 | 53.3 |
+
+Random guessing is 25% on ARC and HellaSwag and 50% on PIQA. **Major is at chance on ARC-Challenge and HellaSwag, and only a few points above it on ARC-Easy and PIQA.** It sits below GPT-2 and Pythia, which are older and larger, and far below the modern small models. Chat tuning did not change these scores (36.1 before, 36.3 after, well inside noise), which fits what we see in conversation: it learned to chat, not to know things.
+
+Gemma 3 270M is not in the table because we did not run it. Google publishes 57.7 (ARC-E) and 67.7 (PIQA) at 0-shot, plotted solid in the chart, and 29.0 (ARC-C, 25-shot) and 40.9 (HellaSwag, 10-shot), plotted hatched because the shot counts differ from ours. These are the lab's numbers, not our measurements.
+
+**What this does and does not show.**
+- It is not a fair fight on effort: Major saw 1.6B tokens, the others report billions to trillions, and the SmolLM2, LFM2 and Qwen models are 3 to 11 times larger. The point is where a 13 MB, 2-bit model lands, not that the design is better.
+- It measures knowledge and commonsense through answer likelihood, not conversation. Chat benchmarks that need an instruction-following model or a judge (IFEval, MT-Bench, AlpacaEval) were not run, so we make no chat-quality claim from this section. Section 5 holds the chat evidence.
+- Standard errors are about 1 point on the larger sets and 1.3 to 1.4 on ARC-Challenge, so the small differences among the three Major rows are not meaningful.
 
 ## 7. Deployment
 

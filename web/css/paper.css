@@ -10,3 +10,4 @@
 .paper td{padding:10px 12px;border-bottom:1px solid var(--line);color:var(--ink2);vertical-align:top}
 .paper a{border-bottom:1px solid var(--line2)}.paper a:hover{border-color:#fff}
 .links a.on{color:#fff}
+img{max-width:100%;height:auto;display:block}

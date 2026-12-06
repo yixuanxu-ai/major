@@ -5,6 +5,7 @@ import markdown
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 md = open(f"{ROOT}/docs/WHITEPAPER.md").read()
 body = markdown.markdown(md, extensions=["tables", "fenced_code", "sane_lists"])
+body = body.replace('src="benchmarks.png"', 'src="../assets/benchmarks.png"')
 html = f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>if (!location.pathname.endsWith('/')) location.replace(location.pathname + '/' + location.search + location.hash)</script>

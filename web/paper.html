@@ -9,7 +9,7 @@
 <main class="wrap paper"><h1>Major: a 43-million-parameter chat model that fits in a microcontroller's flash</h1>
 <p><em>Technical report. Every number is taken from <code>docs/EXPERIMENTS.md</code>, <code>docs/NOTES.md</code> or the files in <code>evals/</code>. Where something was not measured, this report says so.</em></p>
 <h2>Abstract</h2>
-<p>Major is an English chat model with 43.36M parameters and 2-bit weights. Its 13.19 MB file fits in the 16 MB flash of an ESP32-S3, and its working memory fits the chip's 8 MB of PSRAM, tightly. We use the Needle 2 architecture exactly, train it from random initialisation on a budget of a few tens of US dollars, and always test the deployed numerics, not the full-precision weights. The model is good at short friendly conversation and weak at facts, arithmetic and anything that needs knowledge. On a blind, strict read of 100 fresh prompts it scores about 25 to 31 out of 100 (grading noise ±5). On standard zero-shot commonsense benchmarks it sits between GPT-2 and the smallest modern open models, far below models that saw hundreds of times more text (section 6, in progress). The public model, <strong>Major 1</strong>, was reached through four internal checkpoints; this report describes what changed between them and what did not improve.</p>
+<p>Major is an English chat model with 43.36M parameters and 2-bit weights. Its 13.19 MB file fits in the 16 MB flash of an ESP32-S3, and its working memory fits the chip's 8 MB of PSRAM, tightly. We use the Needle 2 architecture exactly, train it from random initialisation on a budget of a few tens of US dollars, and always test the deployed numerics, not the full-precision weights. The model is good at short friendly conversation and weak at facts, arithmetic and anything that needs knowledge. On a blind, strict read of 100 fresh prompts it scores about 25 to 31 out of 100 (grading noise ±5). On standard zero-shot commonsense benchmarks it sits between GPT-2 and the smallest modern open models, far below models that saw hundreds of times more text (section 6). The public model, <strong>Major 1</strong>, was reached through four internal checkpoints; this report describes what changed between them and what did not improve.</p>
 <h2>1. Goal and constraints</h2>
 <ul>
 <li><strong>Target hardware:</strong> ESP32-S3 with 16 MB flash and 8 MB PSRAM. The model partition is 13.76 MB; the KV cache and activations must fit in PSRAM.</li>
@@ -132,7 +132,92 @@
 <p>The long-recall result is the one the wider window buys: the same data at window 256 scores 16 of 60, the window-512 model 53, with 10 to 11 of 12 right at every distance up to nine intervening questions. It is a learned skill on the fact types in the training generator (names, places, pets, colours, foods) with unseen values, not memory of arbitrary information. A live check agrees: after a fact and six unrelated exchanges, "what was my name again?" gave "Your name is Orla." where the second checkpoint answered "Cow", a distractor from a later turn.</p>
 <p><strong>What did not improve.</strong> Simple facts stay near zero. Small sums are memorised only about 60% of the time ("7 + 8" can come back as 17), so the visible reasoning is a format, not a reliable computation.</p>
 <h2>6. Benchmarks against other small models</h2>
-<p><em>In progress: the comparison run (ARC-Easy, ARC-Challenge, PIQA, HellaSwag, zero-shot, full test sets) has not finished, and no Major number is reported here until it has.</em></p>
+<p><img alt="Major 1 against small open models on four zero-shot benchmarks" src="../assets/benchmarks.png" /></p>
+<p>We scored Major and five small open models with one protocol: zero-shot multiple choice, each answer scored by its log-likelihood after the question, normalised by length (<code>acc_norm</code>), on the <strong>full</strong> test sets (ARC-Easy 2,376, ARC-Challenge 1,172, PIQA 1,838, HellaSwag 10,042). The same code ran on every model. Major was scored with its deployed numerics (2-bit weights, int8 KV cache). We checked the harness on GPT-2 and SmolLM2-135M, whose numbers match the published ones to within a point or so.</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Params</th>
+<th>ARC-E</th>
+<th>ARC-C</th>
+<th>PIQA</th>
+<th>HellaSwag</th>
+<th>Mean</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Major 1</strong></td>
+<td>43M</td>
+<td>36.2</td>
+<td>23.0</td>
+<td>57.2</td>
+<td>28.8</td>
+<td>36.3</td>
+</tr>
+<tr>
+<td>Major pretrained base (before chat tuning)</td>
+<td>43M</td>
+<td>35.1</td>
+<td>24.5</td>
+<td>56.4</td>
+<td>28.5</td>
+<td>36.1</td>
+</tr>
+<tr>
+<td>GPT-2</td>
+<td>124M</td>
+<td>39.5</td>
+<td>22.7</td>
+<td>62.5</td>
+<td>31.1</td>
+<td>39.0</td>
+</tr>
+<tr>
+<td>Pythia-160M</td>
+<td>160M</td>
+<td>39.6</td>
+<td>23.6</td>
+<td>62.0</td>
+<td>30.3</td>
+<td>38.9</td>
+</tr>
+<tr>
+<td>SmolLM2-135M</td>
+<td>135M</td>
+<td>58.6</td>
+<td>29.6</td>
+<td>68.5</td>
+<td>43.1</td>
+<td>50.0</td>
+</tr>
+<tr>
+<td>LFM2-350M</td>
+<td>350M</td>
+<td>66.2</td>
+<td>39.3</td>
+<td>69.5</td>
+<td>49.0</td>
+<td>56.0</td>
+</tr>
+<tr>
+<td>Qwen2.5-0.5B</td>
+<td>494M</td>
+<td>58.7</td>
+<td>32.4</td>
+<td>70.0</td>
+<td>52.1</td>
+<td>53.3</td>
+</tr>
+</tbody>
+</table>
+<p>Random guessing is 25% on ARC and HellaSwag and 50% on PIQA. <strong>Major is at chance on ARC-Challenge and HellaSwag, and only a few points above it on ARC-Easy and PIQA.</strong> It sits below GPT-2 and Pythia, which are older and larger, and far below the modern small models. Chat tuning did not change these scores (36.1 before, 36.3 after, well inside noise), which fits what we see in conversation: it learned to chat, not to know things.</p>
+<p>Gemma 3 270M is not in the table because we did not run it. Google publishes 57.7 (ARC-E) and 67.7 (PIQA) at 0-shot, plotted solid in the chart, and 29.0 (ARC-C, 25-shot) and 40.9 (HellaSwag, 10-shot), plotted hatched because the shot counts differ from ours. These are the lab's numbers, not our measurements.</p>
+<p><strong>What this does and does not show.</strong>
+- It is not a fair fight on effort: Major saw 1.6B tokens, the others report billions to trillions, and the SmolLM2, LFM2 and Qwen models are 3 to 11 times larger. The point is where a 13 MB, 2-bit model lands, not that the design is better.
+- It measures knowledge and commonsense through answer likelihood, not conversation. Chat benchmarks that need an instruction-following model or a judge (IFEval, MT-Bench, AlpacaEval) were not run, so we make no chat-quality claim from this section. Section 5 holds the chat evidence.
+- Standard errors are about 1 point on the larger sets and 1.3 to 1.4 on ARC-Challenge, so the small differences among the three Major rows are not meaningful.</p>
 <h2>7. Deployment</h2>
 <ul>
 <li><strong>Host engine.</strong> The ESP32 engine builds for a normal CPU with a two-thread row-parallel kernel; output is byte-identical to the single-thread engine at about 30 to 55 tokens/s. A chat is rebuilt exactly by feeding past turns, so reopening a chat continues it.</li>

@@ -49,7 +49,7 @@ def value(model, task):
 
 plt.rcParams.update({"figure.facecolor": "#000", "axes.facecolor": "#000", "savefig.facecolor": "#000", "text.color": "#e8e8e8", "font.family": "DejaVu Sans"})
 fig = plt.figure(figsize=(17.5, 10.6), dpi=140)
-gs = fig.add_gridspec(2, 3, left=0.04, right=0.985, top=0.835, bottom=0.095, hspace=0.46, wspace=0.14)
+gs = fig.add_gridspec(2, 3, left=0.04, right=0.985, top=0.775, bottom=0.095, hspace=0.46, wspace=0.14)
 panels = TASKS + [("average", "Average of the four", None)]
 axes = []
 for i, (task, title, chance) in enumerate(panels):
@@ -58,7 +58,7 @@ for i, (task, title, chance) in enumerate(panels):
     for sp in ax.spines.values(): sp.set_visible(False)
     ax.set_yticks([]); ax.set_xticks([])
 fig.suptitle("Major 1 against small open models", x=0.04, y=0.965, ha="left", fontsize=26, fontweight="bold", color="#fff")
-fig.text(0.04, 0.915, "Zero-shot multiple choice on public benchmarks of basic reasoning and commonsense. Same protocol for every solid bar (answer-likelihood, accuracy normalised by length, full test sets).\n"
+fig.text(0.04, 0.925, "Zero-shot multiple choice on public benchmarks of basic reasoning and commonsense. Same protocol for every solid bar (answer-likelihood, accuracy normalised by length, full test sets).\n"
          "Hatched bars are published by the lab with a different number of shots and are not in the average. A 43M-parameter model with 2-bit weights is expected to sit near chance.",
          ha="left", va="top", fontsize=11.5, color="#9a9a9a", linespacing=1.5)
 fig.canvas.draw()
@@ -119,7 +119,7 @@ for ax, task, title, chance in axes:
 # the sixth cell: how to read it
 ax = fig.add_subplot(gs[1, 2]); ax.axis("off")
 ax.text(0, 1.0, "How to read this", fontsize=15, fontweight="bold", color="#fff", va="top", transform=ax.transAxes)
-ax.text(0, 0.88, "- Solid white: Major 1 (the chat model, 2-bit weights, int8 KV).\n- Solid grey: measured by us, same code and settings.\n- Hatched: published by the lab, different shots.\n- Dashed line: random guessing.\n\n"
+ax.text(0, 0.88, "- Solid white: Major 1 (the chat model, 2-bit weights, int8 KV).\n- Solid grey: measured by us, same code and settings\n  (except Gemma 3 ARC-Easy and PIQA: the lab's published\n  0-shot numbers, not our runs).\n- Hatched: published by the lab, different shots.\n- Dashed line: random guessing.\n\n"
         "What this does not show:\n- Chat quality. IFEval, MT-Bench and AlpacaEval need an\n  instruction-following model or a judge model; we did\n  not run them. Gemma 3 270M IT publishes IFEval 51.2.\n- Training scale: Major saw 1.6B tokens; the other labs\n  report much more (billions to trillions of tokens).\n- Size: Major is a 13 MB file; the others are hundreds\n  of MB to GB at 16 or 32 bits per weight.",
         fontsize=10.5, color="#b5b5b5", va="top", linespacing=1.55, transform=ax.transAxes)
 fig.savefig(out, dpi=140)
