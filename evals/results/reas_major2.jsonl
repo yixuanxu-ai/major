@@ -1,0 +1,130 @@
+{"i":0,"prompt":"what is 3 + 7","turns":[{"user":"what is 3 + 7","reply":"Thinking: 3 + 7 = 9. Answer: 9.","tokens":13}],"gen_tokens":13,"host_ms":874.1}
+{"i":1,"prompt":"what is 7 + 5","turns":[{"user":"what is 7 + 5","reply":"Thinking: 7 + 5 = 11. Answer: 11.","tokens":13}],"gen_tokens":13,"host_ms":813.2}
+{"i":2,"prompt":"what is 9 + 4","turns":[{"user":"what is 9 + 4","reply":"Thinking: 9 + 4 = 13. Answer: 13.","tokens":13}],"gen_tokens":13,"host_ms":819.0}
+{"i":3,"prompt":"what is 5 + 8","turns":[{"user":"what is 5 + 8","reply":"Thinking: 5 + 8 = 13. Answer: 13.","tokens":13}],"gen_tokens":13,"host_ms":835.7}
+{"i":4,"prompt":"what is 12 + 0","turns":[{"user":"what is 12 + 0","reply":"Thinking: 12 + 0 = 12. Answer: 12.","tokens":13}],"gen_tokens":13,"host_ms":877.2}
+{"i":5,"prompt":"what is 7 + 10","turns":[{"user":"what is 7 + 10","reply":"Thinking: 7 + 10 = 17. Answer: 17.","tokens":13}],"gen_tokens":13,"host_ms":867.5}
+{"i":6,"prompt":"what is 9 + 8","turns":[{"user":"what is 9 + 8","reply":"Thinking: 9 + 8 = 18. Answer: 18.","tokens":13}],"gen_tokens":13,"host_ms":818.6}
+{"i":7,"prompt":"what is 6 + 9","turns":[{"user":"what is 6 + 9","reply":"Thinking: 6 + 9 = 14. Answer: 14.","tokens":13}],"gen_tokens":13,"host_ms":853.1}
+{"i":8,"prompt":"what is 4 + 1","turns":[{"user":"what is 4 + 1","reply":"Thinking: 4 + 1 = 5. Answer: 5.","tokens":11}],"gen_tokens":11,"host_ms":746.9}
+{"i":9,"prompt":"what is 1 + 11","turns":[{"user":"what is 1 + 11","reply":"Thinking: 1 + 11 = 13. Answer: 13.","tokens":13}],"gen_tokens":13,"host_ms":822.1}
+{"i":10,"prompt":"what is 1 + 5","turns":[{"user":"what is 1 + 5","reply":"Thinking: 1 + 5 = 7. Answer: 7.","tokens":11}],"gen_tokens":11,"host_ms":748.5}
+{"i":11,"prompt":"what is 1 + 11","turns":[{"user":"what is 1 + 11","reply":"Thinking: 1 + 11 = 13. Answer: 13.","tokens":13}],"gen_tokens":13,"host_ms":830.3}
+{"i":12,"prompt":"what is 0 + 10","turns":[{"user":"what is 0 + 10","reply":"Thinking: 0 + 10 = 10. Answer: 10.","tokens":13}],"gen_tokens":13,"host_ms":838.2}
+{"i":13,"prompt":"what is 9 + 5","turns":[{"user":"what is 9 + 5","reply":"Thinking: 9 + 5 = 14. Answer: 14.","tokens":13}],"gen_tokens":13,"host_ms":815.3}
+{"i":14,"prompt":"what is 4 + 9","turns":[{"user":"what is 4 + 9","reply":"Thinking: 4 + 9 = 15. Answer: 15.","tokens":13}],"gen_tokens":13,"host_ms":814.1}
+{"i":15,"prompt":"what is 4 + 1","turns":[{"user":"what is 4 + 1","reply":"Thinking: 4 + 1 = 5. Answer: 5.","tokens":11}],"gen_tokens":11,"host_ms":745.2}
+{"i":16,"prompt":"what is 10 + 10","turns":[{"user":"what is 10 + 10","reply":"Thinking: 10 + 10 = 20. Answer: 20.","tokens":13}],"gen_tokens":13,"host_ms":789.3}
+{"i":17,"prompt":"what is 3 + 4","turns":[{"user":"what is 3 + 4","reply":"Thinking: 3 + 4 = 5. Answer: 5.","tokens":11}],"gen_tokens":11,"host_ms":753.0}
+{"i":18,"prompt":"what is 8 + 2","turns":[{"user":"what is 8 + 2","reply":"Thinking: 8 + 2 = 10. Answer: 10.","tokens":13}],"gen_tokens":13,"host_ms":815.8}
+{"i":19,"prompt":"what is 12 + 6","turns":[{"user":"what is 12 + 6","reply":"Thinking: 12 + 6 = 18. Answer: 18.","tokens":13}],"gen_tokens":13,"host_ms":816.4}
+{"i":20,"prompt":"what is 9 + 12","turns":[{"user":"what is 9 + 12","reply":"Thinking: 9 + 12 = 21. Answer: 21.","tokens":13}],"gen_tokens":13,"host_ms":809.4}
+{"i":21,"prompt":"what is 0 + 5","turns":[{"user":"what is 0 + 5","reply":"Thinking: 0 + 5 = 5. Answer: 5.","tokens":11}],"gen_tokens":11,"host_ms":749.1}
+{"i":22,"prompt":"what is 9 + 2","turns":[{"user":"what is 9 + 2","reply":"Thinking: 9 + 2 = 11. Answer: 11.","tokens":13}],"gen_tokens":13,"host_ms":849.5}
+{"i":23,"prompt":"what is 9 + 8","turns":[{"user":"what is 9 + 8","reply":"Thinking: 9 + 8 = 18. Answer: 18.","tokens":13}],"gen_tokens":13,"host_ms":793.0}
+{"i":24,"prompt":"what is 1 + 8","turns":[{"user":"what is 1 + 8","reply":"Thinking: 1 + 8 = 8. Answer: 8.","tokens":11}],"gen_tokens":11,"host_ms":726.8}
+{"i":25,"prompt":"what is 8 + 10","turns":[{"user":"what is 8 + 10","reply":"Thinking: 8 + 10 = 17. Answer: 17.","tokens":13}],"gen_tokens":13,"host_ms":825.9}
+{"i":26,"prompt":"what is 4 + 12","turns":[{"user":"what is 4 + 12","reply":"Thinking: 4 + 12 = 16. Answer: 16.","tokens":13}],"gen_tokens":13,"host_ms":822.1}
+{"i":27,"prompt":"what is 11 + 7","turns":[{"user":"what is 11 + 7","reply":"Thinking: 11 + 7 = 19. Answer: 19.","tokens":13}],"gen_tokens":13,"host_ms":828.0}
+{"i":28,"prompt":"what is 1 + 8","turns":[{"user":"what is 1 + 8","reply":"Thinking: 1 + 8 = 8. Answer: 8.","tokens":11}],"gen_tokens":11,"host_ms":741.3}
+{"i":29,"prompt":"what is 7 + 2","turns":[{"user":"what is 7 + 2","reply":"Thinking: 7 + 2 = 9. Answer: 9.","tokens":13}],"gen_tokens":13,"host_ms":846.4}
+{"i":30,"prompt":"what is 0 + 7","turns":[{"user":"what is 0 + 7","reply":"Thinking: 0 + 7 = 7. Answer: 7.","tokens":11}],"gen_tokens":11,"host_ms":786.0}
+{"i":31,"prompt":"what is 4 + 3","turns":[{"user":"what is 4 + 3","reply":"Thinking: 4 + 3 = 6. Answer: 6.","tokens":11}],"gen_tokens":11,"host_ms":790.8}
+{"i":32,"prompt":"what is 10 + 9","turns":[{"user":"what is 10 + 9","reply":"Thinking: 10 + 9 = 19. Answer: 19.","tokens":13}],"gen_tokens":13,"host_ms":803.6}
+{"i":33,"prompt":"what is 6 + 1","turns":[{"user":"what is 6 + 1","reply":"Thinking: 6 + 1 = 7. Answer: 7.","tokens":11}],"gen_tokens":11,"host_ms":708.6}
+{"i":34,"prompt":"what is 6 + 2","turns":[{"user":"what is 6 + 2","reply":"Thinking: 6 + 2 = 8. Answer: 8.","tokens":11}],"gen_tokens":11,"host_ms":772.3}
+{"i":35,"prompt":"what is 12 + 7","turns":[{"user":"what is 12 + 7","reply":"Thinking: 12 + 7 = 21. Answer: 21.","tokens":13}],"gen_tokens":13,"host_ms":807.4}
+{"i":36,"prompt":"what is 11 + 1","turns":[{"user":"what is 11 + 1","reply":"Thinking: 11 + 1 = 12. Answer: 12.","tokens":13}],"gen_tokens":13,"host_ms":805.4}
+{"i":37,"prompt":"what is 8 + 6","turns":[{"user":"what is 8 + 6","reply":"Thinking: 8 + 6 = 14. Answer: 14.","tokens":13}],"gen_tokens":13,"host_ms":827.3}
+{"i":38,"prompt":"what is 8 + 5","turns":[{"user":"what is 8 + 5","reply":"Thinking: 8 + 5 = 14. Answer: 14.","tokens":13}],"gen_tokens":13,"host_ms":837.5}
+{"i":39,"prompt":"what is 4 + 3","turns":[{"user":"what is 4 + 3","reply":"Thinking: 4 + 3 = 6. Answer: 6.","tokens":11}],"gen_tokens":11,"host_ms":792.8}
+{"i":40,"prompt":"1 times 2","turns":[{"user":"1 times 2","reply":"Thinking: 1 x 2 = 2. Answer: 2.","tokens":11}],"gen_tokens":11,"host_ms":721.4}
+{"i":41,"prompt":"1 times 8","turns":[{"user":"1 times 8","reply":"Thinking: 1 x 8 = 8. Answer: 8.","tokens":11}],"gen_tokens":11,"host_ms":703.2}
+{"i":42,"prompt":"9 times 0","turns":[{"user":"9 times 0","reply":"Thinking: 9 x 0 = 0. Answer: 0.","tokens":11}],"gen_tokens":11,"host_ms":697.7}
+{"i":43,"prompt":"0 times 7","turns":[{"user":"0 times 7","reply":"Thinking: 0 x 7 = 0. Answer: 0.","tokens":11}],"gen_tokens":11,"host_ms":679.2}
+{"i":44,"prompt":"9 times 4","turns":[{"user":"9 times 4","reply":"Thinking: 9 x 4 = 36. Answer: 36.","tokens":13}],"gen_tokens":13,"host_ms":728.1}
+{"i":45,"prompt":"10 times 4","turns":[{"user":"10 times 4","reply":"Thinking: 10 x 4 = 40. Answer: 40.","tokens":13}],"gen_tokens":13,"host_ms":738.9}
+{"i":46,"prompt":"0 times 2","turns":[{"user":"0 times 2","reply":"Thinking: 0 x 2 = 0. Answer: 0.","tokens":11}],"gen_tokens":11,"host_ms":658.1}
+{"i":47,"prompt":"11 times 1","turns":[{"user":"11 times 1","reply":"Thinking: 11 x 1 = 11. Answer: 11.","tokens":13}],"gen_tokens":13,"host_ms":723.3}
+{"i":48,"prompt":"12 times 10","turns":[{"user":"12 times 10","reply":"Thinking: 12 x 10 = 120. Answer: 120.","tokens":13}],"gen_tokens":13,"host_ms":753.9}
+{"i":49,"prompt":"7 times 6","turns":[{"user":"7 times 6","reply":"Thinking: 7 x 6 = 42. Answer: 4.","tokens":12}],"gen_tokens":12,"host_ms":745.0}
+{"i":50,"prompt":"1 times 10","turns":[{"user":"1 times 10","reply":"Thinking: 1 x 10 = 10. Answer: 10.","tokens":13}],"gen_tokens":13,"host_ms":792.1}
+{"i":51,"prompt":"10 times 7","turns":[{"user":"10 times 7","reply":"Thinking: 10 x 7 = 70. Answer: 70.","tokens":13}],"gen_tokens":13,"host_ms":756.1}
+{"i":52,"prompt":"6 times 6","turns":[{"user":"6 times 6","reply":"Thinking: 6 x 6 = 36. Answer: 3.","tokens":12}],"gen_tokens":12,"host_ms":726.6}
+{"i":53,"prompt":"6 times 7","turns":[{"user":"6 times 7","reply":"Thinking: 6 x 7 = 48. Answer: 48.","tokens":13}],"gen_tokens":13,"host_ms":794.3}
+{"i":54,"prompt":"5 times 9","turns":[{"user":"5 times 9","reply":"Thinking: 5 x 9 = 45. Answer: 45.","tokens":13}],"gen_tokens":13,"host_ms":748.8}
+{"i":55,"prompt":"10 times 10","turns":[{"user":"10 times 10","reply":"Thinking: 10 x 10 = 100. Answer: 100.","tokens":13}],"gen_tokens":13,"host_ms":728.4}
+{"i":56,"prompt":"10 times 8","turns":[{"user":"10 times 8","reply":"Thinking: 10 x 8 = 90. Answer: 90.","tokens":13}],"gen_tokens":13,"host_ms":745.3}
+{"i":57,"prompt":"5 times 10","turns":[{"user":"5 times 10","reply":"Thinking: 5 x 10 = 50. Answer: 50.","tokens":13}],"gen_tokens":13,"host_ms":724.0}
+{"i":58,"prompt":"8 times 9","turns":[{"user":"8 times 9","reply":"Thinking: 8 x 9 = 64. Answer: 64.","tokens":13}],"gen_tokens":13,"host_ms":754.2}
+{"i":59,"prompt":"8 times 0","turns":[{"user":"8 times 0","reply":"Thinking: 8 x 0 = 0. Answer: 0.","tokens":11}],"gen_tokens":11,"host_ms":661.1}
+{"i":60,"prompt":"whats 91 + 19","turns":[{"user":"whats 91 + 19","reply":"Thinking: big sums are hard for a small model like me. Answer: please check it on a calculator.","tokens":27}],"gen_tokens":27,"host_ms":1311.9}
+{"i":61,"prompt":"whats 60 + 49","turns":[{"user":"whats 60 + 49","reply":"Thinking: 60 + 49 = 180. Answer: 180.","tokens":14}],"gen_tokens":14,"host_ms":848.2}
+{"i":62,"prompt":"whats 87 + 78","turns":[{"user":"whats 87 + 78","reply":"Thinking: those numbers are too big for me to work out reliably. Answer: I'd use a calculator for that one.","tokens":30}],"gen_tokens":30,"host_ms":1418.7}
+{"i":63,"prompt":"whats 68 + 32","turns":[{"user":"whats 68 + 32","reply":"Thinking: big sums are hard for a small model like me. Answer: please check it on a calculator.","tokens":27}],"gen_tokens":27,"host_ms":1379.2}
+{"i":64,"prompt":"whats 99 + 49","turns":[{"user":"whats 99 + 49","reply":"Thinking: 9 x 11 = 99. Answer: 11.","tokens":13}],"gen_tokens":13,"host_ms":875.6}
+{"i":65,"prompt":"whats 97 + 75","turns":[{"user":"whats 97 + 75","reply":"Thinking: those numbers are too big for me to work out reliably. Answer: I'd use a calculator for that one.","tokens":30}],"gen_tokens":30,"host_ms":1532.3}
+{"i":66,"prompt":"whats 63 + 14","turns":[{"user":"whats 63 + 14","reply":"Thinking: big sums are hard for a small model like me. Answer: please check it on a calculator.","tokens":27}],"gen_tokens":27,"host_ms":1611.9}
+{"i":67,"prompt":"whats 48 + 75","turns":[{"user":"whats 48 + 75","reply":"Thinking: big sums are hard for a small model like me. Answer: please check it on a calculator.","tokens":27}],"gen_tokens":27,"host_ms":1295.0}
+{"i":68,"prompt":"whats 58 + 79","turns":[{"user":"whats 58 + 79","reply":"Thinking: those numbers are too big for me to work out reliably. Answer: I'd use a calculator for that one.","tokens":30}],"gen_tokens":30,"host_ms":1457.4}
+{"i":69,"prompt":"whats 94 + 74","turns":[{"user":"whats 94 + 74","reply":"Thinking: those numbers are too big for me to work out reliably. Answer: I'd use a calculator for that one.","tokens":30}],"gen_tokens":30,"host_ms":1498.4}
+{"i":70,"prompt":"whats 33 + 30","turns":[{"user":"whats 33 + 30","reply":"Thinking: big sums are hard for a small model like me. Answer: please check it on a calculator.","tokens":27}],"gen_tokens":27,"host_ms":1265.5}
+{"i":71,"prompt":"whats 54 + 23","turns":[{"user":"whats 54 + 23","reply":"Thinking: big sums are hard for a small model like me. Answer: please check it on a calculator.","tokens":27}],"gen_tokens":27,"host_ms":1374.6}
+{"i":72,"prompt":"whats 49 + 47","turns":[{"user":"whats 49 + 47","reply":"Thinking: big sums are hard for a small model like me. Answer: please check it on a calculator.","tokens":27}],"gen_tokens":27,"host_ms":1290.2}
+{"i":73,"prompt":"whats 51 + 67","turns":[{"user":"whats 51 + 67","reply":"Thinking: big sums are hard for a small model like me. Answer: please check it on a calculator.","tokens":27}],"gen_tokens":27,"host_ms":1325.0}
+{"i":74,"prompt":"whats 33 + 84","turns":[{"user":"whats 33 + 84","reply":"Thinking: big sums are hard for a small model like me. Answer: please check it on a calculator.","tokens":27}],"gen_tokens":27,"host_ms":1332.6}
+{"i":75,"prompt":"whats 88 + 69","turns":[{"user":"whats 88 + 69","reply":"Thinking: big sums are hard for a small model like me. Answer: please check it on a calculator.","tokens":27}],"gen_tokens":27,"host_ms":1406.7}
+{"i":76,"prompt":"whats 85 + 34","turns":[{"user":"whats 85 + 34","reply":"Thinking: big sums are hard for a small model like me. Answer: please check it on a calculator.","tokens":27}],"gen_tokens":27,"host_ms":1387.8}
+{"i":77,"prompt":"whats 24 + 72","turns":[{"user":"whats 24 + 72","reply":"Thinking: big sums are hard for a small model like me. Answer: please check it on a calculator.","tokens":27}],"gen_tokens":27,"host_ms":1359.5}
+{"i":78,"prompt":"whats 22 + 56","turns":[{"user":"whats 22 + 56","reply":"Thinking: big sums are hard for a small model like me. Answer: please check it on a calculator.","tokens":27}],"gen_tokens":27,"host_ms":1342.8}
+{"i":79,"prompt":"whats 25 + 62","turns":[{"user":"whats 25 + 62","reply":"Thinking: 25 + 62 = 262. Answer: 26.","tokens":15}],"gen_tokens":15,"host_ms":903.5}
+{"i":80,"prompt":"143 minus 31","turns":[{"user":"143 minus 31","reply":"Thinking: I'm only reliable with small numbers. Answer: that one needs a calculator, sorry!","tokens":26}],"gen_tokens":26,"host_ms":1329.4}
+{"i":81,"prompt":"106 minus 32","turns":[{"user":"106 minus 32","reply":"Thinking: big sums are hard for a small model like me. Answer: please check it on a calculator.","tokens":27}],"gen_tokens":27,"host_ms":1347.3}
+{"i":82,"prompt":"94 minus 31","turns":[{"user":"94 minus 31","reply":"Thinking: big sums are hard for a small model like me. Answer: please check it on a calculator.","tokens":27}],"gen_tokens":27,"host_ms":1334.0}
+{"i":83,"prompt":"191 minus 26","turns":[{"user":"191 minus 26","reply":"Thinking: 1 x 2 = 2. Answer: 2.","tokens":11}],"gen_tokens":11,"host_ms":770.1}
+{"i":84,"prompt":"261 minus 29","turns":[{"user":"261 minus 29","reply":"Thinking: big sums are hard for a small model like me. Answer: please check it on a calculator.","tokens":27}],"gen_tokens":27,"host_ms":1302.9}
+{"i":85,"prompt":"232 minus 13","turns":[{"user":"232 minus 13","reply":"Thinking: those numbers are too big for me to work out reliably. Answer: I'd use a calculator for that one.","tokens":30}],"gen_tokens":30,"host_ms":1421.9}
+{"i":86,"prompt":"45 minus 18","turns":[{"user":"45 minus 18","reply":"Thinking:45 - 18 = 2. Answer: 2.","tokens":11}],"gen_tokens":11,"host_ms":746.7}
+{"i":87,"prompt":"218 minus 16","turns":[{"user":"218 minus 16","reply":"Thinking: 218 - 16 = 4. Answer: 4.","tokens":12}],"gen_tokens":12,"host_ms":793.6}
+{"i":88,"prompt":"124 minus 25","turns":[{"user":"124 minus 25","reply":"Thinking: big sums are hard for a small model like me. Answer: please check it on a calculator.","tokens":27}],"gen_tokens":27,"host_ms":1280.6}
+{"i":89,"prompt":"294 minus 35","turns":[{"user":"294 minus 35","reply":"Thinking: big sums are hard for a small model like me. Answer: please check it on a calculator.","tokens":27}],"gen_tokens":27,"host_ms":1392.5}
+{"i":90,"prompt":"224 minus 37","turns":[{"user":"224 minus 37","reply":"Thinking: big sums are hard for a small model like me. Answer: please check it on a calculator.","tokens":27}],"gen_tokens":27,"host_ms":1377.6}
+{"i":91,"prompt":"179 minus 33","turns":[{"user":"179 minus 33","reply":"Thinking: big sums are hard for a small model like me. Answer: please check it on a calculator.","tokens":27}],"gen_tokens":27,"host_ms":1307.0}
+{"i":92,"prompt":"71 minus 38","turns":[{"user":"71 minus 38","reply":"Thinking: big sums are hard for a small model like me. Answer: please check it on a calculator.","tokens":27}],"gen_tokens":27,"host_ms":1418.0}
+{"i":93,"prompt":"252 minus 27","turns":[{"user":"252 minus 27","reply":"Thinking: I'm only reliable with small numbers. Answer: that one needs a calculator, sorry!","tokens":26}],"gen_tokens":26,"host_ms":1330.7}
+{"i":94,"prompt":"168 minus 14","turns":[{"user":"168 minus 14","reply":"Thinking: I'm only reliable with small numbers. Answer: that one needs a calculator, sorry!","tokens":26}],"gen_tokens":26,"host_ms":1251.8}
+{"i":95,"prompt":"209 minus 13","turns":[{"user":"209 minus 13","reply":"Thinking: big sums are hard for a small model like me. Answer: please check it on a calculator.","tokens":27}],"gen_tokens":27,"host_ms":1256.0}
+{"i":96,"prompt":"182 minus 33","turns":[{"user":"182 minus 33","reply":"Thinking: I'm only reliable with small numbers. Answer: that one needs a calculator, sorry!","tokens":26}],"gen_tokens":26,"host_ms":1230.2}
+{"i":97,"prompt":"54 minus 16","turns":[{"user":"54 minus 16","reply":"Thinking: I'm only reliable with small numbers. Answer: that one needs a calculator, sorry!","tokens":26}],"gen_tokens":26,"host_ms":1282.5}
+{"i":98,"prompt":"75 minus 37","turns":[{"user":"75 minus 37","reply":"Thinking: those numbers are too big for me to work out reliably. Answer: I'd use a calculator for that one.","tokens":30}],"gen_tokens":30,"host_ms":1495.8}
+{"i":99,"prompt":"87 minus 30","turns":[{"user":"87 minus 30","reply":"Thinking: 87 - 30 = 3. Answer: 3.","tokens":12}],"gen_tokens":12,"host_ms":796.3}
+{"i":100,"prompt":"what is 16 x 9","turns":[{"user":"what is 16 x 9","reply":"Thinking: 16 x 9 = 36. Answer: 36.","tokens":13}],"gen_tokens":13,"host_ms":822.2}
+{"i":101,"prompt":"what is 20 x 5","turns":[{"user":"what is 20 x 5","reply":"Thinking: 20 x 5 = 450. Answer: 450.","tokens":15}],"gen_tokens":15,"host_ms":889.8}
+{"i":102,"prompt":"what is 20 x 9","turns":[{"user":"what is 20 x 9","reply":"Thinking: 20 x 9 = 80. Answer: 80.","tokens":13}],"gen_tokens":13,"host_ms":822.7}
+{"i":103,"prompt":"what is 12 x 7","turns":[{"user":"what is 12 x 7","reply":"Thinking: 12 x 7 = 48. Answer: 48.","tokens":13}],"gen_tokens":13,"host_ms":881.1}
+{"i":104,"prompt":"what is 40 x 5","turns":[{"user":"what is 40 x 5","reply":"Thinking: those numbers are too big for me to work out reliably. Answer: I'd use a calculator for that one.","tokens":30}],"gen_tokens":30,"host_ms":1474.6}
+{"i":105,"prompt":"what is 38 x 9","turns":[{"user":"what is 38 x 9","reply":"Thinking: those numbers are too big for me to work out reliably. Answer: I'd use a calculator for that one.","tokens":30}],"gen_tokens":30,"host_ms":1536.4}
+{"i":106,"prompt":"what is 18 x 8","turns":[{"user":"what is 18 x 8","reply":"Thinking: 18 x 8 = 72. Answer: 72.","tokens":13}],"gen_tokens":13,"host_ms":871.5}
+{"i":107,"prompt":"what is 34 x 5","turns":[{"user":"what is 34 x 5","reply":"Thinking: those numbers are too big for me to work out reliably. Answer: I'd use a calculator for that one.","tokens":30}],"gen_tokens":30,"host_ms":1391.8}
+{"i":108,"prompt":"what is 12 x 6","turns":[{"user":"what is 12 x 6","reply":"Thinking: 12 x 6 = 72. Answer: 72.","tokens":13}],"gen_tokens":13,"host_ms":789.3}
+{"i":109,"prompt":"what is 23 x 6","turns":[{"user":"what is 23 x 6","reply":"Thinking: big sums are hard for a small model like me. Answer: please check it on a calculator.","tokens":27}],"gen_tokens":27,"host_ms":1349.7}
+{"i":110,"prompt":"Mei has 15 stickers and finds 6 more. how many now?","turns":[{"user":"Mei has 15 stickers and finds 6 more. how many now?","reply":"Thinking: Together that is 15 + 6 = 21. Answer: 21 stickers.","tokens":21}],"gen_tokens":21,"host_ms":1460.2}
+{"i":111,"prompt":"Kim has 3 stickers and finds 2 more. how many now?","turns":[{"user":"Kim has 3 stickers and finds 2 more. how many now?","reply":"Thinking: Together that is 3 + 2 = 5. Answer: 5 stickers.","tokens":20}],"gen_tokens":20,"host_ms":1406.2}
+{"i":112,"prompt":"Kim had 26 grapes and ate 8. how many are left?","turns":[{"user":"Kim had 26 grapes and ate 8. how many are left?","reply":"Thinking: Take away 8 from 26: 26 - 8 = 17. Answer: 17 grapes are left.","tokens":27}],"gen_tokens":27,"host_ms":1660.8}
+{"i":113,"prompt":"Rosa has 17 stickers and finds 9 more. how many now?","turns":[{"user":"Rosa has 17 stickers and finds 9 more. how many now?","reply":"Thinking: Together that is 9 + 17 = 23. Answer: 22 stickers.","tokens":21}],"gen_tokens":21,"host_ms":1439.5}
+{"i":114,"prompt":"Aidan has 9 stickers and finds 10 more. how many now?","turns":[{"user":"Aidan has 9 stickers and finds 10 more. how many now?","reply":"Thinking: Together that is 9 + 10 = 19. Answer: 19 stickers.","tokens":21}],"gen_tokens":21,"host_ms":1516.5}
+{"i":115,"prompt":"Mei has 20 stickers and finds 13 more. how many now?","turns":[{"user":"Mei has 20 stickers and finds 13 more. how many now?","reply":"Thinking: Together that is 20 + 13 = 33. Answer: 33 now.","tokens":20}],"gen_tokens":20,"host_ms":1497.6}
+{"i":116,"prompt":"Rosa has 19 stickers and finds 11 more. how many now?","turns":[{"user":"Rosa has 19 stickers and finds 11 more. how many now?","reply":"Thinking: Together that is 19 + 11 = 31. Answer: 31 stickers.","tokens":22}],"gen_tokens":22,"host_ms":1499.8}
+{"i":117,"prompt":"Aidan had 25 grapes and ate 13. how many are left?","turns":[{"user":"Aidan had 25 grapes and ate 13. how many are left?","reply":"Thinking: Take away 13 from 25: 25 - 13 = 14. Answer: 14 grapes are left.","tokens":25}],"gen_tokens":25,"host_ms":1539.9}
+{"i":118,"prompt":"Mei had 20 grapes and ate 7. how many are left?","turns":[{"user":"Mei had 20 grapes and ate 7. how many are left?","reply":"Thinking: Take away 7 from 20: 20 - 7 = 13. Answer: 13 grapes are left.","tokens":25}],"gen_tokens":25,"host_ms":1355.2}
+{"i":119,"prompt":"Aidan had 12 grapes and ate 4. how many are left?","turns":[{"user":"Aidan had 12 grapes and ate 4. how many are left?","reply":"Thinking: Take away 4 from 12: 12 - 4 = 6. Answer: 6 grapes are left.","tokens":24}],"gen_tokens":24,"host_ms":1527.3}
+{"i":120,"prompt":"Aidan has 21 stickers and finds 15 more. how many now?","turns":[{"user":"Aidan has 21 stickers and finds 15 more. how many now?","reply":"Thinking: Together that is 20 + 21 = 33. Answer: 33 stickers.","tokens":22}],"gen_tokens":22,"host_ms":1484.8}
+{"i":121,"prompt":"Kim has 8 stickers and finds 8 more. how many now?","turns":[{"user":"Kim has 8 stickers and finds 8 more. how many now?","reply":"Thinking: Together that is 8 + 8 = 13. Answer: 13 stickers.","tokens":21}],"gen_tokens":21,"host_ms":1419.0}
+{"i":122,"prompt":"Aidan had 20 grapes and ate 14. how many are left?","turns":[{"user":"Aidan had 20 grapes and ate 14. how many are left?","reply":"Thinking: Take away 14 from 20: 20 - 14 = 6. Answer: 6 grapes are left.","tokens":24}],"gen_tokens":24,"host_ms":1436.3}
+{"i":123,"prompt":"Rosa has 22 stickers and finds 10 more. how many now?","turns":[{"user":"Rosa has 22 stickers and finds 10 more. how many now?","reply":"Thinking: Together that is 22 + 10 = 27. Answer: 27 stickers.","tokens":22}],"gen_tokens":22,"host_ms":1377.8}
+{"i":124,"prompt":"Aidan had 39 grapes and ate 14. how many are left?","turns":[{"user":"Aidan had 39 grapes and ate 14. how many are left?","reply":"Thinking: Take away 14 from 39: 39 - 14 = 13. Answer: 13 grapes are left.","tokens":27}],"gen_tokens":27,"host_ms":1664.6}
+{"i":125,"prompt":"Mei has 18 stickers and finds 12 more. how many now?","turns":[{"user":"Mei has 18 stickers and finds 12 more. how many now?","reply":"Thinking: Together that is 18 + 12 = 31. Answer: 31 stickers.","tokens":22}],"gen_tokens":22,"host_ms":818.9}
+{"i":126,"prompt":"Kim has 19 stickers and finds 9 more. how many now?","turns":[{"user":"Kim has 19 stickers and finds 9 more. how many now?","reply":"Thinking: Together that is 9 + 19 = 29. Answer: 22 stickers.","tokens":21}],"gen_tokens":21,"host_ms":782.5}
+{"i":127,"prompt":"Kim has 24 stickers and finds 13 more. how many now?","turns":[{"user":"Kim has 24 stickers and finds 13 more. how many now?","reply":"Thinking: Together that is 24 + 13 = 25. Answer: 25 stickers.","tokens":21}],"gen_tokens":21,"host_ms":777.8}
+{"i":128,"prompt":"Kim had 13 grapes and ate 3. how many are left?","turns":[{"user":"Kim had 13 grapes and ate 3. how many are left?","reply":"Thinking: Take away 3 from 13: 13 - 3 = 12. Answer: 12 grapes are left.","tokens":25}],"gen_tokens":25,"host_ms":826.9}
+{"i":129,"prompt":"Aidan had 28 grapes and ate 10. how many are left?","turns":[{"user":"Aidan had 28 grapes and ate 10. how many are left?","reply":"Thinking: Take away 10 from 28: 28 - 10 = 17. Answer: 17 grapes are left.","tokens":26}],"gen_tokens":26,"host_ms":927.9}

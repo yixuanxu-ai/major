@@ -40,8 +40,11 @@ MAX_QUEUE = 4
 MODEL_INFO = {  # id -> (file, label, description). Public models.
     "major-1": ("major-1.cact", "major-1", "43M parameters, 2-bit weights, remembers 512 tokens"),
     # server only (too much memory for the chip: its cache is 1,024 tokens); the file is never in the public repo
+    # experimental build, only for the accounts listed in RESTRICTED (it refuses a few ordinary requests: see EXPERIMENTS E16)
+    "king-1-exp": ("king-1-exp.cact", "king-1 exp", "Experimental: fixes shouted greetings and 'can you code?', but may refuse some ordinary requests. Invite only."),
     "king-1-preview": ("king-1-preview.cact", "king-1 preview", "Remembers much longer conversations. Preview, server only."),
 }
+RESTRICTED = {"king-1-exp": {"yixuan"}}                                       # model id -> usernames (lowercase) allowed to see and use it
 ALIASES = {"major-1-king-preview": "king-1-preview"}                        # the preview's first name
 LEGACY_IDS = {"major-v1", "major-v2", "major-v3", "major-v4", "major"}      # older ids (saved chats, old clients) all mean major-1
 
@@ -55,7 +58,16 @@ def _find(name):                                    # models/ in the repo, or th
 
 
 MODELS = {k: _find(v[0]) for k, v in MODEL_INFO.items() if _find(v[0])}
-DEFAULT_MODEL = next(iter(MODELS), "")
+DEFAULT_MODEL = next((k for k in MODELS if k not in RESTRICTED), "")
+
+
+def can_use(model: str, request) -> bool:
+    """Public models are open to everyone; restricted ones only to the listed signed-in accounts."""
+    allow = RESTRICTED.get(model)
+    if allow is None:
+        return True
+    u = accounts.user_for(_bearer(request)) if request is not None else None
+    return bool(u) and u[1].lower() in allow
 
 
 def resolve_model(m):
@@ -304,10 +316,10 @@ async def chats_delete_all(request: Request):
 
 
 @app.get("/api/models")
-async def models():
+async def models(request: Request):
     return {"default": DEFAULT_MODEL,
             "models": [{"id": k, "label": MODEL_INFO.get(k, ("", k, ""))[1], "desc": MODEL_INFO.get(k, ("", k, ""))[2],
-                        "size_mb": round(os.path.getsize(p) / 1e6, 1)} for k, p in MODELS.items()]}
+                        "size_mb": round(os.path.getsize(p) / 1e6, 1)} for k, p in MODELS.items() if can_use(k, request)]}
 
 
 @app.get("/api/health")
@@ -377,6 +389,8 @@ async def chat(request: Request):
     message = one_line(body.get("message", ""))
     if not CHAT_ID.match(chat_id) or model not in MODELS or not message:
         raise HTTPException(400, "bad request")
+    if not can_use(model, request):
+        raise HTTPException(404, "unknown model")
     temp = round(min(max(float(body.get("temp", 0.3)), 0.0), 1.2), 2)
     max_new = int(min(max(int(body.get("max_new", 256)), 8), 320))
     history = _clean_history(body.get("history"))
@@ -407,9 +421,9 @@ def _messages_to_history(messages):
 
 
 @app.get("/api/v1/models")
-async def v1_models():
+async def v1_models(request: Request):
     return {"object": "list", "data": [{"id": k, "object": "model", "owned_by": "major", "size_mb": round(os.path.getsize(p) / 1e6, 1),
-                                         "description": MODEL_INFO.get(k, ("", k, ""))[2]} for k, p in MODELS.items()]}
+                                         "description": MODEL_INFO.get(k, ("", k, ""))[2]} for k, p in MODELS.items() if can_use(k, request)]}
 
 
 @app.post("/api/v1/chat/completions")
@@ -421,8 +435,8 @@ async def v1_chat(request: Request):
     except Exception:                            # noqa: BLE001
         raise HTTPException(400, "bad json")
     model = resolve_model(body.get("model"))
-    if model not in MODELS:
-        raise HTTPException(404, f"unknown model; available: {', '.join(MODELS)}")
+    if model not in MODELS or not can_use(model, request):
+        raise HTTPException(404, f"unknown model; available: {', '.join(k for k in MODELS if can_use(k, request))}")
     history, message = _messages_to_history(body.get("messages") or [])
     if not message:
         raise HTTPException(400, "empty message")

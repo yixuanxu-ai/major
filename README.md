@@ -170,7 +170,7 @@ port measured at 534 ms/token on this chip at 240 MHz. A 20-token prompt plus a
 (`nd_serve --threads 2`, one generation at a time). Run `python web/server.py` (127.0.0.1:8088). All URLs in the pages are relative, so it also works behind a reverse
 proxy under a path prefix (the prefix may be stripped). The server speaks plain HTTP: put it behind your own TLS and access control before exposing it.
 
-- **Models.** `major-1` (the chip model, 512-token window) and `king-1-preview` (same architecture, 1,024-token window, too big for the chip, so server only; it appears only if `models/king-1-preview.cact` exists on the server). Older ids (`major-v2` and so on) are accepted and mapped to `major-1`. Replies are capped at 320 tokens (default 256).
+- **Models.** `major-1` (the chip model, 512-token window) and `king-1-preview` (same architecture, 1,024-token window, too big for the chip, so server only; it appears only if `models/king-1-preview.cact` exists on the server). `king-1-exp` is an experimental build listed in `RESTRICTED` (web/server.py): it is shown and served only to the accounts named there. Older ids (`major-v2` and so on) are accepted and mapped to `major-1`. Replies are capped at 320 tokens (default 256).
 - **Accounts.** Sign up with a username and password (no email, no recovery). Chats sync to the account; guests keep chats in the browser. Accounts live in
   a SQLite file (`var/accounts.db`, git-ignored): scrypt password hashes, bearer tokens stored only as hashes, failed logins rate-limited, chats size-capped.
 - **The current link.** `web/config.json` holds the backend URL. The static site (`tools/build_site.py` builds `site/` for GitHub Pages; the workflow in `.github/workflows/pages.yml` stays dormant until
@@ -194,7 +194,7 @@ major-chat                    # first run: sign in or create an account
 ./install_tui.sh              # from a checkout; with models/major-1.cact present, `major-chat --local` runs the engine offline
 ```
 
-Type `/` for the command palette and use the arrow keys: `/model` (`major-1`, and the King-1 Preview when the server has it), `/theme` (six colour themes, default `noir`), `/temp` and `/length` (reply settings), `/resume` (saved chats), `/new`, `/whoami`, `/logout`, `/quit`. Up and down scroll the chat, `ctrl+p` and `ctrl+n` recall earlier prompts, `ctrl+c` stops a reply. Major has no reasoning-effort control, so there is no `/effort`.
+Type `/` for the command palette and use the arrow keys: `/model` (`major-1`, and the King-1 Preview when the server has it), `/theme` (six colour themes, default `noir`), `/temp` and `/length` (reply settings), `/resume` (saved chats), `/new`, `/whoami`, `/logout`, `/quit`. Up and down (and the mouse wheel) scroll the chat, `ctrl+p` and `ctrl+n` recall earlier prompts, `ctrl+c` stops a reply. Replies that think show a gray "Thought for N s" line: click it or press `ctrl+t` to fold or unfold. Major has no reasoning-effort control, so there is no `/effort`.
 Replies that show their working are drawn with a dim "reasoning" line above the answer. Publish a new release: `python -m build && python -m twine upload dist/*`
 (the package is `major_chat/`, config in `pyproject.toml`).
 

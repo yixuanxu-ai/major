@@ -395,3 +395,31 @@ Honest reading: the memory gain is real and large (the 1,024 window with no trai
 No general chat grading was repeated. The owner's transcripts now go: joke request -> a joke; "i was thinking about aerospace dynamics" -> "Sounds good! Take it step by step..." (engaged, not a greeting).
 **Reply length.** On 100 prompts with a 400-token allowance the models stop on their own: median 25 tokens (Major 1) and 23 (King-1 Preview), longest 311 and 223, none hit the cap, none repeated (3-gram repeat > 0.4). The default reply ceiling is therefore raised to 256 (maximum 320, was 120 and 240).
 **Known issue found after release (owner transcript):** King-1 Preview answers the all-caps stretched greeting "YOOOOO" with "Hmm, the end of that message got scrambled. Could you send it again?" (Major 1 answers it normally; "yooooo", "heyyyyy", "hiiiii" are fine on both). The keyboard-mash repair from `chatfix` was learned too broadly. Fix needs data, not code: all-caps and stretched greetings ("YOOOOO", "HEYYYY", "OMG", "LOLLL") paired with ordinary friendly replies, as contrast to the mash set. Not done: the training budget is spent.
+
+
+## E16: fixes for the transcripts ("YOOOOO", "can you code?", "wym", thinking display)
+Trigger (owner transcripts on King-1 Preview): "YOOOOO" -> "the end of that message got scrambled", "can you code?" -> an unrelated ESP32 reply, "wym tray another one?" -> nonsense. The owner gave 50 cents ("fix all of this") and warned again against a model that "keeps rejecting".
+**Data (`major/kfix.py`, source `chat_kfix`, 1,183 conversations after the held-out filter):** stretched and shouted greetings and reactions get ordinary replies (contrast to the keyboard-mash repair that over-fired); "wym"-style confusion after an offer restates the offer, otherwise asks to rephrase; questions about coding ability get the plain decline. Held out of training and used as tests: the owner's three lines, plus 25 new phrasings (`evals/king_test.*`, categories stretched / wym / code_ability).
+**Training:** short continuations (7M tokens, lr 2e-4, same mixture with reasoning and tiny-math weighted up to protect arithmetic): King-1 from the Preview checkpoint at 1,024 tokens ($0.16) and Major 1 from the v4 checkpoint at 512 tokens ($0.23). Round total about $0.39; running total $23.46 against the owner's $23.57 cap.
+Export checks: Major 1 parity ok, greedy identical 10/10, still fits the board (PSRAM peak 7.65 MB of 7.86 MB); King-1 parity ok, 9/10 identical (board overrun by design).
+
+| Test | Major 1 before | Major 1 after | King-1 Preview | King-1 EXP (fixed) |
+|---|---|---|---|---|
+| Stretched / shouted greetings (10) | 9 | **10** | 8 | **10** |
+| "can you code?" family (8) | 0 | **7** | 0 | **8** |
+| Write-code requests declined (10) | 1 | 4 | 1 | 3 |
+| "huh" repairs (10) | 0 | 3 | 4 | 2 |
+| "wym" after an offer (8) | 0 | **0** | 2 | 3 |
+| Jokes (12) | 4 | 4 | 9 | 8 |
+| Facts trained, new wording (30) | 10 | 7 | 6 | 9 |
+| Facts never trained (31) | 4 | 4 | 5 | 3 |
+| **Ordinary requests refused (30)** | 1 | **2** | **0** | **3** |
+| Recall, 1-9 fillers (60) | 53 | 52 | 52 | 52 |
+| Recall at 1,024 (10 / 16 / 22 fillers) | - | - | 8 / 7 / 9 | 8 / 6 / 9 |
+| Arithmetic (130) | 45 | 44 | 26 | 28 |
+| Greeting-attractor rate (90) | 12% | 12% | 13% | 9% |
+
+**Decision.** The fixed Major 1 replaced `major-1` (old file archived as `models/archive/major-1-v4.cact`): the targeted failures improved, nothing else moved beyond noise, and refusals went from 1 to 2 of 30 ("can you help me with my homework" and "what is the internet" are declined with a code message; one prompt of difference, but the same family of error the owner warned about). The fixed King-1 did **not** replace the Preview: it refuses 3 of 30 ordinary requests ("can you help me with my homework", "can you help me plan a trip", "write me a haiku"), because the "can you ...?" coding questions generalised. It is served as **king-1-exp** to the Yixuan account only (`RESTRICTED` in `web/server.py`; other accounts and guests do not see it and get 404).
+**Not fixed:** "wym" (0/8 and 3/8; the replies drift), write-code requests (mostly not declined), facts, arithmetic on King-1 (still 26 to 28 vs 45). A better fix needs contrast data ("can you help me with X" -> a helpful reply) and a new budget.
+**Benchmarks:** the chart and table in the paper were measured on the earlier Major 1 checkpoint (v4) and were not re-run for this update.
+**Interface changes in the same round:** web thinking header "Thought for N s" (timed, saved with the message, folds after the answer, clickable); terminal "Thought for N s" header, gray, clickable and ctrl+t; reply ceiling 320; `/mouse`.

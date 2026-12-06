@@ -94,6 +94,10 @@ A second model, **King-1 Preview**, was tuned from the same pretrained checkpoin
 
 The longer memory works, and widening the window alone does not (7 of 30 against 6 with a header patch and no training). The added facts did not stick, and arithmetic got worse, so the preview is a better conversationalist over long chats and a worse calculator. Code requests are still mostly not declined. Details and caveats are in `docs/EXPERIMENTS.md` (E15).
 
+### Fixes after release (E16)
+
+A small follow-up round (about $0.39) targeted transcript failures: a shouted greeting ("YOOOOO") answered with a "message got scrambled" repair, and "can you code?" answered with an unrelated reply. After it, Major 1 handles 10 of 10 stretched greetings (was 9) and declines 7 of 8 coding-ability questions (was 0), with no change beyond noise on greeting loops (12%), long recall (52 of 60) or arithmetic (44 of 130). It refuses 2 of 30 ordinary requests (was 1). "wym"-style confusion is still not handled (0 of 8). The benchmark chart in section 6 was measured on the earlier checkpoint and was not re-run. The server also offers an experimental fixed King-1 to one account; it refuses 3 of 30 ordinary requests and is not public. See `docs/EXPERIMENTS.md` (E16).
+
 ## 6. Benchmarks against other small models
 
 ![Major 1 against small open models on four zero-shot benchmarks](benchmarks.png)

@@ -35,7 +35,9 @@ export const deleteChat = (id) => call("DELETE", "api/chats/" + id);
 export const deleteAllChats = () => call("DELETE", "api/chats");
 
 export async function models() {
-  const r = await fetch(BASE + "api/models", { cache: "no-store" });
+  const h = {};
+  if (token()) h.Authorization = "Bearer " + token();                    // restricted models are listed only for the accounts allowed to use them
+  const r = await fetch(BASE + "api/models", { headers: h, cache: "no-store" });
   if (!r.ok) throw new Error("models " + r.status);
   return r.json();
 }

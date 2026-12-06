@@ -31,7 +31,11 @@ class ScrollText(FormattedTextControl):
     def mouse_handler(self, ev):
         if ev.event_type == MouseEventType.SCROLL_UP: self.on_scroll(3); return None
         if ev.event_type == MouseEventType.SCROLL_DOWN: self.on_scroll(-3); return None
-        return NotImplemented
+        return super().mouse_handler(ev)
+
+
+def _fmt_secs(s):
+    return f"{s:.1f}s" if s < 10 else f"{round(s)}s"
 
 
 COMMANDS = [
@@ -115,7 +119,7 @@ class ChatApp:
             if m["role"] == "user":
                 u = m["text"]
             elif u is not None and not m.get("partial"):
-                out.append({"u": u, "a": m["text"]}); u = None
+                out.append({"u": u, "a": m["text"], "think": m.get("secs")}); u = None
         return out
 
     # ------------------------------------------------------------- transcript
@@ -139,9 +143,13 @@ class ChatApp:
                 if m.get("partial") and not t:
                     add([("class:accent", glyph), ("class:dim", "thinking")]); continue
                 if mt:
-                    add([("class:accent", glyph), ("class:reasonbar", "│ "), ("class:faint", "thinking")]); first = False
-                    for ln in self._wrap(mt.group(1), W - 6):
-                        add([("class:accent", glyph if first else "   "), ("class:reasonbar", "│ "), ("class:reason", ln)]); first = False
+                    open_ = self._think_open(m, mt)
+                    live = m.get("partial") and mt.group(2) is None
+                    label = "Thinking…" if live else (f"Thought for {_fmt_secs(m['secs'])}" if m.get("secs") is not None else "Thought")
+                    add([("class:accent", glyph), ("class:reasonbar", "│ "), ("class:reason", ("▾ " if open_ else "▸ ") + label, self._toggle_handler(m))]); first = False
+                    if open_:
+                        for ln in self._wrap(mt.group(1), W - 6):
+                            add([("class:accent", glyph if first else "   "), ("class:reasonbar", "│ "), ("class:reason", ln)]); first = False
                     if mt.group(2) is not None:
                         for ln in self._wrap(mt.group(2), W - 3):
                             add([("class:accent", glyph if first else "   "), ("class:bot", ln)]); first = False
@@ -156,6 +164,30 @@ class ChatApp:
                     add([("", "   "), ("class:err", m["err"])])
                 add([])
         return lines
+
+    def _think_open(self, m, mt):
+        """Open while the model is still thinking; folded once the answer starts; a click or ctrl+t overrides both."""
+        if m.get("open") is not None:
+            return m["open"]
+        return bool(m.get("partial")) and mt.group(2) is None
+
+    def _toggle_handler(self, m):
+        def handler(ev):
+            if ev.event_type == MouseEventType.MOUSE_UP:
+                mt = THINK.match(m["text"].strip()) if m["text"].strip().startswith("Thinking:") else None
+                m["open"] = not (self._think_open(m, mt) if mt else False)
+                get_app().invalidate()
+                return None
+            return NotImplemented
+        return handler
+
+    def toggle_thinking(self):
+        """ctrl+t: fold or unfold every thinking block."""
+        blocks = [(m, THINK.match(m["text"].strip())) for m in self.msgs if m["role"] == "assistant" and m["text"].strip().startswith("Thinking:")]
+        any_open = any(self._think_open(m, mt) for m, mt in blocks if mt)
+        for m, _ in blocks:
+            m["open"] = not any_open
+        self.app.invalidate()
 
     @staticmethod
     def _wrap(text, width):
@@ -268,7 +300,7 @@ class ChatApp:
             self.say(f"unknown command /{cmd} · type / to see the list")
 
     def help(self):
-        rows = [f"  {n:<9} {d}" for n, d in COMMANDS] + ["", "  wheel, ↑ ↓ pgup pgdn   scroll the chat      home / end   top / bottom", "  ctrl+p / ctrl+n   earlier prompts      ctrl+c   stop a reply",
+        rows = [f"  {n:<9} {d}" for n, d in COMMANDS] + ["", "  wheel, ↑ ↓ pgup pgdn   scroll the chat      home / end   top / bottom", "  click \"Thought for…\" or ctrl+t   fold / unfold thinking", "  ctrl+p / ctrl+n   earlier prompts      ctrl+c   stop a reply",
                                                           "  ctrl+d   quit            tab   complete a command"]
         self.msgs.append({"role": "assistant", "text": "Commands\n" + "\n".join(rows), "meta": ""})
         self.off = 0
@@ -312,7 +344,7 @@ class ChatApp:
         for t in c.get("turns", []):
             self.msgs.append({"role": "user", "text": t["u"]})
             meta = t.get("meta") or {}
-            self.msgs.append({"role": "assistant", "text": t["a"], "meta": f"{meta['tokens']} tokens" if meta.get("tokens") else ""})
+            self.msgs.append({"role": "assistant", "text": t["a"], "meta": f"{meta['tokens']} tokens" if meta.get("tokens") else "", "secs": meta.get("think")})
         self.say("chat loaded")
 
     # ------------------------------------------------------------- generation
@@ -347,6 +379,10 @@ class ChatApp:
                 gen = self.api.stream(text, hist, self.s["temp"], self.s["max_new"], self.chat_id, cancel, self.model_id)
             for full, stats in gen:
                 m["text"] = full
+                if full.lstrip().startswith("Thinking:"):
+                    m.setdefault("t0", time.time())
+                    if "secs" not in m and "Answer:" in full:
+                        m["secs"] = time.time() - m["t0"]
                 self.app.invalidate()
                 if cancel.is_set():
                     stopped = True
@@ -356,6 +392,8 @@ class ChatApp:
         except Exception as e:                               # noqa: BLE001
             m["err"] = f"error: {e}"
         m["partial"] = False
+        if "t0" in m and "secs" not in m:
+            m["secs"] = time.time() - m["t0"]
         if stopped:
             self._drop_engine()                              # the engine cannot be interrupted: rebuild it from the saved turns next time
             m["text"] = (full.strip() + "  (stopped)") if full.strip() else "(stopped)"
@@ -376,7 +414,7 @@ class ChatApp:
         pairs = self.pairs()
         if not pairs:
             return
-        turns = [{"u": p["u"], "a": p["a"], "meta": {}} for p in pairs]
+        turns = [{"u": p["u"], "a": p["a"], "meta": ({"think": round(p["think"], 1)} if p.get("think") is not None else {})} for p in pairs]
         title = pairs[0]["u"][:60]
         try:
             self.api.save_chat({"id": self.chat_id, "title": title, "model": "major-1", "created": self.created, "updated": int(time.time() * 1000), "turns": turns})
@@ -449,6 +487,9 @@ class ChatApp:
 
         @kb.add("end", filter=plain & Condition(lambda: not self.buf.text), eager=True)
         def _(e): self.off = 0
+
+        @kb.add("c-t", filter=~sel_open)
+        def _(e): self.toggle_thinking()
 
         @kb.add("c-p", filter=~sel_open)
         def _(e): self.buf.history_backward()

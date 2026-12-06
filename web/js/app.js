@@ -306,6 +306,9 @@ $("clearAll").addEventListener("click", async () => {
   store.clearAll(); if (ui.user) api.deleteAllChats().catch(() => {}); ui.chat = null; renderChats(); renderThread(); sheet(false);
 });
 
+async function loadModels() {
+  const m = await api.models(); ui.models = m.models; buildModelMenu();
+}
 /* ───────── account: sign in, sync ───────── */
 const toDoc = (c) => ({ id: c.id, title: c.title, model: MODEL, created: c.created || c.updated, updated: c.updated,
   turns: c.turns.map((t) => ({ u: t.u, a: t.a, meta: { tokens: t.meta?.tokens, ms: t.meta?.ms, think: t.meta?.think } })) });
@@ -357,14 +360,14 @@ $("auth").addEventListener("submit", async (e) => {
   const go = $("authGo"); go.disabled = true; $("authErr").textContent = "";
   try {
     const name = await (authMode === "up" ? api.signup : api.login)($("authUser").value.trim(), $("authPass").value);
-    ui.user = name; $("authPass").value = ""; authShow(false); renderAcct(); toast(`Signed in as ${name}`); await syncFromServer();
+    ui.user = name; $("authPass").value = ""; authShow(false); renderAcct(); toast(`Signed in as ${name}`); await syncFromServer(); await loadModels();
   } catch (err) { $("authErr").textContent = err.message || "Something went wrong."; }
   go.disabled = false;
 });
 $("acct").addEventListener("click", async () => {
   if (!ui.user) return authShow(true, "in");
   if (!(await ask("Sign out?", `You will be signed out of ${ui.user}. Your chats stay saved on your account.`, "Sign out"))) return;
-  await api.logout(); ui.user = ""; store.clearAll(); ui.chat = null; renderAcct(); renderChats(); renderThread();
+  await api.logout(); ui.user = ""; store.clearAll(); ui.chat = null; renderAcct(); renderChats(); renderThread(); await loadModels();
 });
 
 /* ───────── status, shortcuts, boot ───────── */
@@ -401,7 +404,7 @@ $("scrim").addEventListener("click", () => setSide(false));
   renderThread();
   try {
     await api.init();
-    const m = await api.models(); ui.models = m.models; buildModelMenu();
+    await loadModels();
     if (api.token()) { try { ui.user = await api.me(); } catch { ui.user = ""; } }
     renderAcct(); renderChats(); syncFromServer();
   } catch { toast("Could not reach the model server."); renderAcct(); }

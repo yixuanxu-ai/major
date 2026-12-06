@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "major-chat"
-version = "0.2.0"
+version = "0.2.1"
 description = "Full-screen terminal chat for Major, a tiny language model (sign-in required)."
 readme = "major_chat/README.md"
 requires-python = ">=3.9"
