@@ -4,7 +4,7 @@
 
 ## Abstract
 
-Major is an English chat model with 43.36M parameters and 2-bit weights. Its 13.19 MB file fits in the 16 MB flash of an ESP32-S3, and its working memory fits the chip's 8 MB of PSRAM, tightly. We use the Needle 2 architecture exactly, train it from random initialisation on a budget of a few tens of US dollars, and always test the deployed numerics, not the full-precision weights. The model is good at short friendly conversation and weak at facts, arithmetic and anything that needs knowledge. On a blind, strict read of 100 fresh prompts it scores about 25 to 31 out of 100 (grading noise ±5). On standard zero-shot commonsense benchmarks it sits between GPT-2 and the smallest modern open models, far below models that saw hundreds of times more text (section 6). The public model, **Major 1**, was reached through four internal checkpoints; a server-only variant, **Major 1 King Preview**, adds a 1,024-token memory. This report describes what changed between them and what did not improve.
+Major is an English chat model with 43.36M parameters and 2-bit weights. Its 13.19 MB file fits in the 16 MB flash of an ESP32-S3, and its working memory fits the chip's 8 MB of PSRAM, tightly. We use the Needle 2 architecture exactly, train it from random initialisation on a budget of a few tens of US dollars, and always test the deployed numerics, not the full-precision weights. The model is good at short friendly conversation and weak at facts, arithmetic and anything that needs knowledge. On a blind, strict read of 100 fresh prompts it scores about 25 to 31 out of 100 (grading noise ±5). On standard zero-shot commonsense benchmarks it sits between GPT-2 and the smallest modern open models, far below models that saw hundreds of times more text (section 6). The public model, **Major 1**, was reached through four internal checkpoints; a server-only variant, **King-1 Preview**, adds a 1,024-token memory. This report describes what changed between them and what did not improve.
 
 ## 1. Goal and constraints
 
@@ -78,11 +78,11 @@ The long-recall result is the one the wider window buys: the same data at window
 
 **What did not improve.** Simple facts stay near zero. Small sums are memorised only about 60% of the time ("7 + 8" can come back as 17), so the visible reasoning is a format, not a reliable computation.
 
-### King Preview: a server-only model with a 1,024-token memory (E15)
+### King-1 Preview: a server-only model with a 1,024-token memory (E15)
 
-A second model, **Major 1 King Preview**, was tuned from the same pretrained checkpoint with a 1,024-token attention window, more long conversations, jokes, topic statements, "huh?" repairs and a small fact set (named a preview because it is only a long-memory variant of the same 43M model; the larger model planned under the same name does not exist yet). Its cache needs 15.2 MB, so it cannot run on the chip and is served only from the website, terminal chat and API.
+A second model, **King-1 Preview**, was tuned from the same pretrained checkpoint with a 1,024-token attention window, more long conversations, jokes, topic statements, "huh?" repairs and a small fact set (it is a long-memory variant of the same 43M model, not the larger model that was planned; that one does not exist yet). Its cache needs 15.2 MB, so it cannot run on the chip and is served only from the website, terminal chat and API.
 
-| Test | Major 1 | King Preview |
+| Test | Major 1 | King-1 Preview |
 |---|---|---|
 | Recall after 10 / 16 / 22 exchanges (about 400 / 650 / 900 tokens), 10 each | 6 / 0 / 0 | **8 / 7 / 9** |
 | Jokes, 12 unseen phrasings | 4 | **9** |
@@ -124,7 +124,7 @@ Gemma 3 270M is not in the table because we did not run it. Google publishes 57.
 - **Host engine.** The ESP32 engine builds for a normal CPU with a two-thread row-parallel kernel; output is byte-identical to the single-thread engine at about 30 to 55 tokens/s. A chat is rebuilt exactly by feeding past turns, so reopening a chat continues it.
 - **Export check (final model).** Parity with the PyTorch deployed numerics: logit error 3.5e-3, argmax agrees, top-5 overlap 0.995, greedy replies identical on 10 of 10 prompts, file 13.19 MB. **Board memory: PSRAM peak 7.65 MB against a 7.86 MB budget (97%)**, against about half that at window 256. It fits with about 3% headroom; the on-chip speed with the wider window was not measured (attention covers twice the positions).
 - **On the chip.** The firmware boots in Espressif's QEMU with 8 MB octal PSRAM and a 16 MB flash image, and replies match the host engine. QEMU does not model timing; the device speed of about 530 ms per token is an estimate from the reference Needle 2 port on the same shapes, not a measurement.
-- **King Preview.** The same architecture with a 1,024-token window: 13.19 MB, but a 15.2 MB cache (7.86 MB of PSRAM available), so it is server only. Replies end on their own (median about 25 tokens; the longest of 100 was 311), so the reply ceiling is 320 tokens, default 256.
+- **King-1 Preview.** The same architecture with a 1,024-token window: 13.19 MB, but a 15.2 MB cache (7.86 MB of PSRAM available), so it is server only. Replies end on their own (median about 25 tokens; the longest of 100 was 311), so the reply ceiling is 320 tokens, default 256.
 - **Interfaces.** A website (landing page, chat, API page and this paper), a full-screen terminal chat (`major-chat`: command palette, themes, arrow-key menus) and an OpenAI-compatible API. Accounts (username and password, no email) save chats across devices; the terminal chat requires an account, the website allows guests.
 
 ## 8. Cost

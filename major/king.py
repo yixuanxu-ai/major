@@ -1,4 +1,4 @@
-"""Data for the King Preview round (E15): jokes, topic statements, "huh?" repairs and a small set of hand-verified facts.
+"""Data for the King-1 Preview round (E15): jokes, topic statements, "huh?" repairs and a small set of hand-verified facts.
 
 Why each exists (all were reported by the owner as transcripts):
   jokes    "i'd like a good joke" -> "Hello! How can I help you today?": the model fell back to its commonest opener because no training

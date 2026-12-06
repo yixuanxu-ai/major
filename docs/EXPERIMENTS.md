@@ -367,7 +367,7 @@ Live check through the public API: after a fact and six unrelated exchanges, "wh
 Spend for this round: three SFT variants $0.66, final pair $0.87 (window 512 $0.50, control $0.37).
 
 
-## E15: King Preview (1,024-token memory, jokes, topic statements, "huh?" repairs, a few facts)
+## E15: King-1 Preview (1,024-token memory, jokes, topic statements, "huh?" repairs, a few facts)
 Trigger: owner transcripts. "i'd like a good joke" -> "Hello! How can I help you today?", "i was thinking about aerospace dynamics" -> "Hey, good to see you!", "huh?" drifting, "write hello world in python" -> a greeting; requests for a longer context, longer replies, and "a bit of factual stuff". The owner also warned against "raising examples" until the model "keeps rejecting".
 
 **Data (all programmatic, `major/king.py`).** `chat_kjokes` (40 short jokes, requests, "another one", laugh/groan replies), `chat_ktopics` (80 topics x 15 phrasings; replies ask about the topic and assert nothing), `chat_krephrase`, `chat_kfacts` (about 50 hand-checked facts, 20 capitals),
@@ -376,7 +376,7 @@ Facts weight 1 of 48 (a tiny set would otherwise repeat about 45 times). Held ou
 **Training.** Same recipe as v4 (init from the pretrained checkpoint, QAT from step 0, 20M tokens) with `--seq-len 1024 --batch 64 --config-json '{"kv_window":1024}'`. First attempt crashed at the first evaluation (`KeyError: chat_longctx2`: new sources were not registered in `major/data.py`), after about $0.6; fixed, and resumed from the step-117 checkpoint (`--resume latest`). Total for the round $0.89 (Modal billing report), the last of the owner's $4.
 Export: parity ok (logit error 3.5e-3, argmax agrees, top-5 overlap 1.0), greedy replies identical 8/10, 13.19 MB. **The board check fails by design**: a 1,024-token cache needs 15.2 MB of PSRAM against 7.86 MB, so this model is server only.
 
-| Test (n) | Major 1 | King Preview |
+| Test (n) | Major 1 | King-1 Preview |
 |---|---|---|
 | Recall after 10 / 16 / 22 filler exchanges, about 400 / 650 / 900 tokens (10 each, window 1,024 vs 512) | 6 / 0 / 0 | **8 / 7 / 9** |
 | Same fact types, 1-9 fillers (60) | 53 | 52 |
@@ -393,4 +393,5 @@ Export: parity ok (logit error 3.5e-3, argmax agrees, top-5 overlap 1.0), greedy
 Honest reading: the memory gain is real and large (the 1,024 window with no training did nothing: 7/30 vs 6/30, header patch only). Jokes and repairs improved. **The facts did not take** (6 vs 10 in trained wording) and the model still invents answers for facts it never saw ("the capital of Sweden is Warsaw").
 **Arithmetic regressed** (26 vs 45), probably because the reasoning data's share of the mixture shrank and the sequence length doubled; not isolated (no budget for a control). Code requests are still mostly not declined. The scorer is strict (a reply that ends "What's on your mind?" counts as a greeting), so some topic "failures" are fair replies.
 No general chat grading was repeated. The owner's transcripts now go: joke request -> a joke; "i was thinking about aerospace dynamics" -> "Sounds good! Take it step by step..." (engaged, not a greeting).
-**Reply length.** On 100 prompts with a 400-token allowance the models stop on their own: median 25 tokens (Major 1) and 23 (King Preview), longest 311 and 223, none hit the cap, none repeated (3-gram repeat > 0.4). The default reply ceiling is therefore raised to 256 (maximum 320, was 120 and 240).
+**Reply length.** On 100 prompts with a 400-token allowance the models stop on their own: median 25 tokens (Major 1) and 23 (King-1 Preview), longest 311 and 223, none hit the cap, none repeated (3-gram repeat > 0.4). The default reply ceiling is therefore raised to 256 (maximum 320, was 120 and 240).
+**Known issue found after release (owner transcript):** King-1 Preview answers the all-caps stretched greeting "YOOOOO" with "Hmm, the end of that message got scrambled. Could you send it again?" (Major 1 answers it normally; "yooooo", "heyyyyy", "hiiiii" are fine on both). The keyboard-mash repair from `chatfix` was learned too broadly. Fix needs data, not code: all-caps and stretched greetings ("YOOOOO", "HEYYYY", "OMG", "LOLLL") paired with ordinary friendly replies, as contrast to the mash set. Not done: the training budget is spent.

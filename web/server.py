@@ -40,8 +40,9 @@ MAX_QUEUE = 4
 MODEL_INFO = {  # id -> (file, label, description). Public models.
     "major-1": ("major-1.cact", "major-1", "43M parameters, 2-bit weights, remembers 512 tokens"),
     # server only (too much memory for the chip: its cache is 1,024 tokens); the file is never in the public repo
-    "major-1-king-preview": ("major-1-king-preview.cact", "major-1 king preview", "Remembers much longer conversations. Preview, server only."),
+    "king-1-preview": ("king-1-preview.cact", "king-1 preview", "Remembers much longer conversations. Preview, server only."),
 }
+ALIASES = {"major-1-king-preview": "king-1-preview"}                        # the preview's first name
 LEGACY_IDS = {"major-v1", "major-v2", "major-v3", "major-v4", "major"}      # older ids (saved chats, old clients) all mean major-1
 
 
@@ -58,6 +59,7 @@ DEFAULT_MODEL = next(iter(MODELS), "")
 
 
 def resolve_model(m):
+    m = ALIASES.get(m, m)
     return DEFAULT_MODEL if (not m or m in LEGACY_IDS) else m
 
 

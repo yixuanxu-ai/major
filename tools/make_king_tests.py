@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Held-out tests for the King Preview round (E15). Writes evals/king_test.txt (prompts, turns joined by ||), evals/king_test.json (category + check)
+"""Held-out tests for the King-1 Preview round (E15). Writes evals/king_test.txt (prompts, turns joined by ||), evals/king_test.json (category + check)
 and evals/king_heldout.txt (every user turn, which the data builder must never train on).  python tools/make_king_tests.py"""
 import json, os, re, sys, random
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -64,5 +64,5 @@ assert not bad, f"leaked into training phrasing: {bad}"
 os.makedirs(f"{ROOT}/evals", exist_ok=True)
 open(f"{ROOT}/evals/king_test.txt", "w").write("\n".join(p for _, p, _ in T) + "\n")
 json.dump([{"cat": c, "check": a} for c, _, a in T], open(f"{ROOT}/evals/king_test.json", "w"))
-open(f"{ROOT}/evals/king_heldout.txt", "w").write("# user turns that must never appear in training data (King Preview tests)\n" + "\n".join(sorted({turn for _, p, _ in T for turn in p.split("||")})) + "\n")
+open(f"{ROOT}/evals/king_heldout.txt", "w").write("# user turns that must never appear in training data (King-1 Preview tests)\n" + "\n".join(sorted({turn for _, p, _ in T for turn in p.split("||")})) + "\n")
 print(len(T), "tests:", {c: sum(1 for x in T if x[0] == c) for c in dict.fromkeys(x[0] for x in T)})
