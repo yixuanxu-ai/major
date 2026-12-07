@@ -207,4 +207,4 @@ About US$29 in all, from the provider's bill. The main pretraining run (1.1B tok
 
 ## Reproducing
 
-`docs/NOTES.md` (sources and choices), `docs/EXPERIMENTS.md` (every run), `evals/` (prompts, tests, grades, replies), `tools/` (data builders, tests, benchmark and chart scripts). Model weights are not published yet.
+`docs/NOTES.md` (sources and choices), `docs/EXPERIMENTS.md` (every run), `evals/` (prompts, tests, grades, replies), `tools/` (data builders, tests, benchmark and chart scripts). The weights are on Hugging Face: [Major 1](https://huggingface.co/theguywhosucks/major-1) and [Major 1 Think](https://huggingface.co/theguywhosucks/major-1-think). They also come as GGUF, which no released llama.cpp or Ollama can run, because neither supports the architecture.
