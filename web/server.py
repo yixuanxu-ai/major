@@ -49,6 +49,15 @@ PLANNED = {"major-1-think"}                      # models that write "Thinking: 
 _PLAN = re.compile(r"^\s*Thinking:.*?\bAnswer:\s*(.*)$", re.S)
 
 
+LOOP = re.compile(r"(.{1,12}?)\1{11,}$", re.S)     # the same 1-12 characters at least 12 times in a row: the model is stuck
+UNREADABLE = "I couldn't read that one. Could you type it again?"
+
+
+def missing_answer(model: str, text: str) -> str:
+    """What to append when a planning model stopped inside its plan (stuck, or out of tokens), so the user always gets a reply."""
+    return "\nAnswer: " + UNREADABLE if model in PLANNED and text.lstrip().startswith("Thinking:") and "Answer:" not in text else ""
+
+
 def strip_plan(text: str) -> str:
     m = _PLAN.match(text or "")
     return m.group(1).strip() if m else text
@@ -371,11 +380,24 @@ async def generate(chat_id, model, message, history, temp, max_new):
                         await e.feed(u, a)
                     ENGINES[chat_id] = e
                 yield {"start": True, "restored": len(history)}
-                async for delta, stats in e.ask(message):
+                text, pieces, t0, gen = "", 0, time.time(), e.ask(message)
+                async for delta, stats in gen:
                     if delta:
+                        text += delta
+                        pieces += 1
                         yield {"t": delta}
+                    stuck = not stats and LOOP.search(text[-200:])
+                    if stats or stuck:
+                        rest = missing_answer(model, text)
+                        if rest:
+                            yield {"t": rest}
                     if stats:
                         yield {"done": True, "tokens": stats[0], "ms": stats[1]}
+                    elif stuck:                  # the engine can't be interrupted, so end it; the next message rebuilds the context
+                        await gen.aclose()
+                        await drop(chat_id)
+                        yield {"done": True, "tokens": pieces, "ms": int((time.time() - t0) * 1000)}
+                        break
             except (asyncio.CancelledError, GeneratorExit):
                 await drop(chat_id)          # Stop / tab closed: the engine can't be interrupted, so reset it
                 raise

@@ -4,7 +4,7 @@
 
 ## Abstract
 
-Major is an English chat model with 43.36M parameters and 2-bit weights. Its 13.19 MB file fits in the 16 MB flash of an ESP32-S3, and its working memory fits the chip's 8 MB of PSRAM, tightly. We use the Needle 2 architecture exactly, train it from random initialisation on a budget of a few tens of US dollars, and always test the deployed numerics, not the full-precision weights. The model is good at short friendly conversation and weak at facts, arithmetic and anything that needs knowledge. On a blind, strict read of 100 fresh prompts it scores about 25 to 31 out of 100 (grading noise ±5). On standard zero-shot commonsense benchmarks it sits between GPT-2 and the smallest modern open models, far below models that saw hundreds of times more text (section 6). The public model, **Major 1**, was reached through four internal checkpoints; a server-only variant, **King-1 Preview**, adds a 1,024-token memory. This report describes what changed between them and what did not improve.
+Major is an English chat model with 43.36M parameters and 2-bit weights. Its 13.19 MB file fits in the 16 MB flash of an ESP32-S3, and its working memory fits the chip's 8 MB of PSRAM, tightly. We use the Needle 2 architecture exactly, train it from random initialisation for about US$29 of rented GPU time, and always test the deployed numerics, not the full-precision weights. The model is good at short friendly conversation and weak at facts, arithmetic and anything that needs knowledge. On a blind, strict read of 100 fresh prompts it scores about 25 to 31 out of 100 (grading noise ±5). On standard zero-shot commonsense benchmarks it sits between GPT-2 and the smallest modern open models, far below models that saw hundreds of times more text (section 6). The public model, **Major 1**, was reached through four internal checkpoints. A second public model, **Major 1 Think**, has the same size and writes a short plan before every reply: it stays on topic far more often (67% against 26% of checks on prompts it never saw), and it knows no more facts. An experimental variant, **King-1 Preview**, has a 1,024-token memory and is not currently offered. This report describes what changed between them and what did not improve.
 
 ## 1. Goal and constraints
 
@@ -17,7 +17,7 @@ Major is an English chat model with 43.36M parameters and 2-bit weights. Its 13.
 
 Needle 2 (Cactus Compute, Apache-2.0), reimplemented in PyTorch and checked against the released weights before any training: the released model loaded into our code matches an independent NumPy reference to 4.9e-7 relative error and the C engine to 1.7e-4, with the same argmax at every position.
 
-- 27 layers, d_model 512, 8 query heads and 4 KV heads, head dimension 64, rotary positions. The attention window is a header field of the model file: 256 in the first checkpoints, **512 in the final model**.
+- 27 layers, d_model 512, 8 query heads and 4 KV heads, head dimension 64, rotary positions. The attention window is a header field of the model file: 256 in the first checkpoints, **512 in Major 1 and Major 1 Think**.
 - Vocabulary of 8,192 (SentencePiece BPE), tied embedding.
 - A sigmoid output gate on attention, sandwich normalisation, and a **4-lane manifold-constrained residual stream** whose mixing matrices are made doubly stochastic by 20 Sinkhorn iterations.
 - A **Hadamard MLP**: `d3 ⊙ H·silu(d2 ⊙ H·(d1 ⊙ x))`, with H a fixed Walsh–Hadamard transform and learned diagonals.
@@ -42,7 +42,9 @@ The released Needle 2 has 44.9M parameters because it carries two extra heads fo
 | SFT, first checkpoint | 12M | 48/100 on the first prompt set |
 | SFT, second (identity, follow-ups, light reasoning) | about 15M | 53/100 on the same set |
 | SFT, third (targeted fixes) | 16M | no better than the second on fresh prompts |
-| SFT, final: 512-token window, visible reasoning, disengagement data | 18M | see section 5 |
+| SFT, fourth: 512-token window, visible reasoning, disengagement data | 18M | see section 5 |
+| SFT, small fixes: **Major 1** as released | 7M | see section 5 (E16) |
+| SFT, plans before replies, in six runs: **Major 1 Think** | 66M | see section 5 (E17 to E19) |
 
 ## 4. Data written by us, and the mistakes it taught us
 
@@ -52,6 +54,9 @@ We generated conversations with Qwen2.5-7B-Instruct (Apache-2.0) and with progra
 2. **Missing data creates attractors too.** After "idk", "hmm" or "ok" the model greeted again. The cause was measured, not guessed: the training data contained no example of what to say to such inputs, so the model fell back on its most common opening. Adding varied examples cut the rate of greeting replies on a held-out battery from 47% to 12%.
 3. **A confident wrong step is worse than none.** With little arithmetic data the model learned the *format* of working but not the sums. Two-digit sums scored 0 of 20 in every variant (the tokenizer splits numbers inconsistently), so the final data teaches an honest "use a calculator" reply for those, and memorises small sums (up to 20; products up to 12) as a table.
 4. **The teacher's output needs repair and filtering.** A strict JSON parser kept 41% of teacher conversations; a lenient fallback recovered the rest. A persona-leak filter removed replies like "I love Manchester United".
+5. **A wrong label teaches the wrong thing exactly.** The plans for Major 1 Think are written by rules. One rule often failed to find the fact a question pointed at, and then wrote "they have not told me" directly above the correct answer, in 1,518 examples against 522 correct ones. Recall fell to 41 of 60. After the rule was fixed, and memory examples were given more weight, it rose to 55.
+6. **A teacher passes on its mistakes as well as its fluency.** Asked for simple facts inside conversations, the 7B teacher wrote that Lima is known for heavy rainfall (it is a desert city). Those conversations did not improve the fact tests.
+7. **Held-out data leaks when training data is added later.** See the note on the continuation test in section 5.
 
 ## 5. Evaluation of the chat model
 
@@ -100,24 +105,53 @@ A small follow-up round (about $0.39) targeted transcript failures: a shouted gr
 
 ### Major 1 Think: a short plan before every reply (E17 to E19)
 
-**Major 1 Think** has the same architecture and file size as Major 1. Before each answer it writes a few short lines: what the user asks, anything they said earlier that matters, and the first words of the answer. It was tuned on rule-written plans and on filtered conversations from a teacher model (Qwen2.5-7B-Instruct). It is available on the website to signed-in accounts.
+Most of Major 1's bad replies had one cause: a word in the message triggered a stock answer, whatever the user meant. **Major 1 Think** has the same architecture, size and 512-token window, and is tuned from Major 1 to write a few short lines before it answers:
+
+```
+user: my name is Orla
+...
+user: whats my name?
+
+Thinking:
+- asks: they ask about my name
+- remember: my name is orla
+- key: Your name is Orla.
+Answer: Your name is Orla.
+```
+
+`asks` restates the request, `about` (when needed) says what "it" refers to, `remember` copies the earlier message that matters, and `key` is the literal start of the answer, which the answer then repeats. The last one exists because an early version wrote sensible plans and ignored them; copying is something a small model does fairly well.
+
+**Data.** The plans are written by rules from each conversation and its known answer, not by a teacher. The conversations are our earlier data, new generated sets for failures seen in real chats, and 10,633 conversations kept from 23,000 written by Qwen2.5-7B-Instruct. The filter removed the teacher's polished phrasing, its claims to be human, long replies and duplicates. Users' messages were varied in style (slang, typos, capitals, formal), and replies were not.
+
+**History.** Only the reply being written has a plan. Old plans are removed from the context, because they filled the window: with plans left in, an early version recalled 26 of 60 facts.
 
 | Test | Major 1 | Major 1 Think |
 |---|---|---|
-| Long recall (60) | 52 | 56 |
-| Conversation continuation checks (181) | 51 | 130 |
-| Jokes (12) | 4 | 9 |
-| Arithmetic (130) | 44 | 47 |
+| Stays on topic: checks on prompts absent from training (123) | 32 (26%) | **82 (67%)** |
+| Jokes, phrasings absent from training (9) | 3 | **7** |
+| Trained facts asked in new words (30) | 7 | 13 |
 | Write-code requests declined (10) | 4 | 7 |
+| Long recall (60) | 52 | 56 |
+| Arithmetic (130) | 44 | 47 |
+| Topic statements handled (24) | 20 | 22 |
+| Ordinary requests refused (30, lower is better) | 2 | 1 |
+| "huh" / "wym" repairs (10 / 8) | 3 / 0 | 3 / 4 |
 | Facts never trained (31) | 4 | 4 |
 
-The continuation test was written for this work, and its checks are simple patterns (does the reply use the topic, does it ask something), so it measures staying on topic and not understanding. The plans improve routing; they are not reasoning. Recall is measured with old plans removed from the history, which the server does and the firmware does not yet do. Neither model understands serious or distressing messages, and replies to them can be badly wrong: do not rely on either for support, safety or medical questions. See `docs/EXPERIMENTS.md`.
+**How to read this.**
+- The clear gain is staying on topic. The differences in recall, arithmetic, topic statements and refusals are small enough to be noise.
+- **The continuation test was partly contaminated.** It has 181 checks, and on all of them the scores are 51 and 130 (28% and 72%). But 58 of them use prompts that later ended up in the training data, including every check on unfinished sentences ("well..."). The table uses the other 123. On those, the last two training runs added almost nothing (81 to 82).
+- Those checks are simple patterns, such as whether the reply uses the topic and asks something. They measure staying on topic, not understanding. No blind read of 100 prompts was done for this model.
+- 41 of the 130 arithmetic prompts are small sums that are in the training table on purpose, for both models. They test memorising, not calculating.
+- We chose fixes by reading real chats and re-running the same tests several times, so some over-fitting to these tests is likely.
+
+**It is not reasoning.** The plan says what kind of message this is and what to copy. It does not work anything out: asked "if 2 + 2 = 4, and 4 + 4 = 8, what is 8 + 8?", the model invents algebra. Poems are weak, and a wrong plan still leads to a wrong answer.
 
 ## 6. Benchmarks against other small models
 
 ![Major 1 against small open models on four zero-shot benchmarks](benchmarks.png)
 
-We scored Major and five small open models with one protocol: zero-shot multiple choice, each answer scored by its log-likelihood after the question, normalised by length (`acc_norm`), on the **full** test sets (ARC-Easy 2,376, ARC-Challenge 1,172, PIQA 1,838, HellaSwag 10,042). The same code ran on every model. Major was scored with its deployed numerics (2-bit weights, int8 KV cache). We checked the harness on GPT-2 and SmolLM2-135M, whose numbers match the published ones to within a point or so.
+We scored Major and five small open models with one protocol: zero-shot multiple choice, each answer scored by its log-likelihood after the question, normalised by length (`acc_norm`), on the **full** test sets (ARC-Easy 2,376, ARC-Challenge 1,172, PIQA 1,838, HellaSwag 10,042). The same code ran on every model. Major was scored with its deployed numerics (2-bit weights, int8 KV cache). The Major 1 row is the checkpoint before the small fixes of E16; Major 1 Think was not benchmarked. We checked the harness on GPT-2 and SmolLM2-135M, whose numbers match the published ones to within a point or so.
 
 | Model | Params | ARC-E | ARC-C | PIQA | HellaSwag | Mean |
 |---|---|---|---|---|---|---|
@@ -141,20 +175,23 @@ Gemma 3 270M is not in the table because we did not run it. Google publishes 57.
 ## 7. Deployment
 
 - **Host engine.** The ESP32 engine builds for a normal CPU with a two-thread row-parallel kernel; output is byte-identical to the single-thread engine at about 30 to 55 tokens/s. A chat is rebuilt exactly by feeding past turns, so reopening a chat continues it.
-- **Export check (final model).** Parity with the PyTorch deployed numerics: logit error 3.5e-3, argmax agrees, top-5 overlap 0.995, greedy replies identical on 10 of 10 prompts, file 13.19 MB. **Board memory: PSRAM peak 7.65 MB against a 7.86 MB budget (97%)**, against about half that at window 256. It fits with about 3% headroom; the on-chip speed with the wider window was not measured (attention covers twice the positions).
+- **Export check (Major 1, before the E16 fixes).** Parity with the PyTorch deployed numerics: logit error 3.5e-3, argmax agrees, top-5 overlap 0.995, greedy replies identical on 10 of 10 prompts, file 13.19 MB. **Board memory: PSRAM peak 7.65 MB against a 7.86 MB budget (97%)**, against about half that at window 256. It fits with about 3% headroom; the on-chip speed with the wider window was not measured (attention covers twice the positions).
 - **On the chip.** The firmware boots in Espressif's QEMU with 8 MB octal PSRAM and a 16 MB flash image, and replies match the host engine. QEMU does not model timing; the device speed of about 530 ms per token is an estimate from the reference Needle 2 port on the same shapes, not a measurement.
-- **King-1 Preview.** The same architecture with a 1,024-token window: 13.19 MB, but a 15.2 MB cache (7.86 MB of PSRAM available), so it is server only. Replies end on their own (median about 25 tokens; the longest of 100 was 311), so the reply ceiling is 320 tokens, default 256.
+- **Major 1 Think.** The same file size and board memory as Major 1. The export passes the logit check (error 2.5e-3, argmax agrees), but greedy replies match PyTorch on 8 of 10 prompts, against 10 of 10 for Major 1; we have not found out why. A plan adds about 38 tokens to each reply (median): about a second on the server, and an estimated 20 seconds on the chip. On unreadable input the model can get stuck repeating letters inside the plan. The server removes old plans from the history and the firmware does not yet, so recall on the chip would be lower than in section 5. On the website, the terminal chat and the API it is available to signed-in accounts; guests use Major 1.
+- **King-1 Preview (not currently offered).** The same architecture with a 1,024-token window: 13.19 MB, but a 15.2 MB cache (7.86 MB of PSRAM available), so it is server only. Replies end on their own (median about 25 tokens; the longest of 100 was 311), so the reply ceiling is 320 tokens, default 256.
 - **Interfaces.** A website (landing page, chat, API page and this paper), a full-screen terminal chat (`major-chat`: command palette, themes, arrow-key menus) and an OpenAI-compatible API. Accounts (username and password, no email) save chats across devices; the terminal chat requires an account, the website allows guests.
 
 ## 8. Cost
 
-About US$25 in all. The main pretraining run (1.1B tokens, 2 h 08 min on an H100) cost US$9.15; each SFT cost US$0.25 to 0.70; the benchmark run on a GPU about US$2. GPU benchmarks early on cost US$1.48 and paid for themselves: removing graph breaks cut the cost per billion tokens from 31 to 7.4 dollars.
+About US$29 in all, from the provider's bill. The main pretraining run (1.1B tokens, 2 h 08 min on an H100) cost US$9.15; each SFT cost US$0.16 to 0.70; the benchmark run on a GPU about US$2. GPU benchmarks early on cost US$1.48 and paid for themselves: removing graph breaks cut the cost per billion tokens from 31 to 7.4 dollars. Major 1 Think cost US$3.89, including US$0.57 for the teacher's conversations and US$1.22 lost to two failed launches: a crash that was retried seven times, and a time limit that expired during compilation.
 
 ## 9. Limitations
 
+- **Neither model understands serious or distressing messages, and replies to them can be badly wrong. Do not rely on either for support, safety or medical questions.**
 - Facts are unreliable. This is the main limit and comes from the size of the pretraining corpus, not from the architecture.
 - The grades are by one reader and carry about ±5 of noise; the first prompt set is not topic-clean.
-- The reasoning is shown, not checked, and often wrong.
+- The reasoning is shown, not checked, and often wrong. Major 1 Think's plans sort and copy; they do not work things out.
+- The continuation test is small, pattern-based and was partly contaminated (section 5).
 - Chat benchmarks that need an instruction-following model or a judge model (IFEval, MT-Bench, AlpacaEval) were not run.
 - The 512-token window leaves about 3% of PSRAM spare on the target chip, and its speed there is unmeasured.
 - No ablation says which of the added data helped.
@@ -165,6 +202,8 @@ About US$25 in all. The main pretraining run (1.1B tokens, 2 h 08 min on an H100
 2. Memorise more small facts (more repeats of the small-sum table) and measure on the board.
 3. Flash a real board and measure speed with the 512-token window.
 4. Ablate the data additions one at a time.
+5. Write a new continuation test that no training set has touched, and check every training set against it automatically.
+6. Remove old plans from the history in the firmware, and find out why two of ten greedy replies differ for Major 1 Think.
 
 ## Reproducing
 

@@ -519,3 +519,11 @@ Run 1 (v6): 16M tokens from E18, lr 2e-4. Run 2 (v7): 10M from v6, lr 1.2e-4.
 | Ordinary requests refused (30) | 2 | 1 | 0 | 1 |
 v7 export: parity ok, fits the board, greedy identical 8/10 (worth a look before flashing). Recall is measured as the server serves it (old plans stripped from history); **the firmware does not strip plans**, so on the chip recall would be worse until it does.
 Still wrong in the owner's prompts: poems are weak ("no you write the poem" asks back), "yooo who is major?" answers as a greeting, "idk. Food maybe?" is odd, "2+2 ... 8+8" invents working. Released 2026-12-07: `major-1-think` is available to every signed-in account (`ACCOUNT_ONLY` in `web/server.py`), not to guests; the announcement popup shows once per browser to signed-in users.
+
+### Correction to E18 and E19 (found while updating the paper)
+The continuation test was called held-out, but it was not checked against the template data (`convo`, `unfinished`, `followups`, `ktopics`), only against the teacher data. In the v7 training set, 58 of the 181 checks use prompts that also appear as answered prompts: all 32 unfinished-sentence checks, 22 short answers, 3 openers, 1 follow-up. On the other 123:
+| | Major 1 | E17c | E18 | v7 |
+|---|---|---|---|---|
+| Never-seen prompts | 32 (26%) | 53 (43%) | 81 (66%) | 82 (67%) |
+So the real gain came from E17c and the E18 distillation; the E19 rise from 62% to 72% is on trained phrases. Also in training: 3 of 12 joke phrasings (on the other 9: Major 1 3, v7 7), 1 of 31 held-out facts ("how many wheels does a bicycle have"), 2 of 30 over-refusal, 1 of 8 wym and 1 of 8 code-ability prompts. Style variation can also recreate a held-out phrase after filtering ("joke please" to "joke pls"). Recall is clean: none of its 60 stated facts appear in the memory sets. Arithmetic: 41 of 130 are small sums in the training table by design.
+**Spend, from the Modal bill:** Major total $29.15 ($25.26 up to Dec 6 UTC, $3.89 on Dec 7). The running totals written in E16 and E17 ($23.46, $24.65) were too low.
