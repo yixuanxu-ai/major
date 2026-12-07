@@ -326,3 +326,6 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.35)}
 @media (max-width:680px){.promo{grid-template-columns:1fr}.promo-r{display:none}.promo-l{padding:26px 22px}}
 /* model menu: names in the same bold sentence-case style */
 .opt .n{font:600 14px var(--sans);letter-spacing:-.01em;color:#fff}
+/* a model that needs an account, as guests see it */
+.opt.locked .n{color:var(--mute)}.opt.locked .d{color:var(--faint);grid-column:1/-1}.opt.locked .s{color:var(--mute)}
+.opt.locked:hover,.opt.locked:focus-visible{background:var(--s2,var(--s3))}

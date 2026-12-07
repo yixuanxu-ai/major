@@ -6,7 +6,7 @@ import { format, renderReply, splitReply } from "./format.js";
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
 const S = store.get();
-const ui = { chat: null, busy: false, ctrl: null, models: [], stick: true, intro: true, listAnim: true, health: null, user: "", syncing: false };
+const ui = { chat: null, busy: false, ctrl: null, models: [], locked: [], stick: true, intro: true, listAnim: true, health: null, user: "", syncing: false };
 const mobile = matchMedia("(max-width: 860px)");
 let LOGO = "", MARK = "";
 
@@ -120,6 +120,15 @@ function buildModelMenu() {
     o.querySelector(".n").textContent = mod.label || mod.id; o.querySelector(".d").textContent = mod.desc;
     const pick = () => { toggleMenu(false); if (mod.id !== MODEL) { setModel(mod.id); toast(`Model: ${mod.label || mod.id}`); } };
     o.addEventListener("click", pick); o.addEventListener("keydown", (e) => { if (e.key === "Enter") pick(); });
+    m.append(o);
+  }
+  for (const mod of ui.locked) {                                        // needs an account: greyed out, and a click opens sign-in
+    const o = el("div", "opt locked");
+    o.setAttribute("role", "option"); o.setAttribute("aria-selected", "false"); o.tabIndex = 0;
+    o.innerHTML = `<span class="n"></span><span class="s">Sign in to use</span><span class="d"></span>`;
+    o.querySelector(".n").textContent = mod.label || mod.id; o.querySelector(".d").textContent = mod.desc;
+    const ask = () => { toggleMenu(false); authShow(true, "in"); $("authSub").textContent = `Sign in or create an account to use ${mod.label || mod.id}.`; };
+    o.addEventListener("click", ask); o.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); ask(); } });
     m.append(o);
   }
   setModel(ui.models.some((x) => x.id === S.model) ? S.model : (ui.models[0] && ui.models[0].id));
@@ -324,7 +333,7 @@ $("clearAll").addEventListener("click", async () => {
 });
 
 async function loadModels() {
-  const m = await api.models(); ui.models = m.models; buildModelMenu(); maybePromo();
+  const m = await api.models(); ui.models = m.models; ui.locked = m.locked || []; buildModelMenu(); maybePromo();
 }
 /* ───────── account: sign in, sync ───────── */
 const toDoc = (c) => ({ id: c.id, title: c.title, model: MODEL, created: c.created || c.updated, updated: c.updated,

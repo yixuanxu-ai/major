@@ -64,7 +64,7 @@ def strip_plan(text: str) -> str:
 
 
 RESTRICTED = {"king-1-exp": {"yixuan"}}                                       # model id -> usernames (lowercase) allowed to see and use it
-ACCOUNT_ONLY = {"major-1-think"}                                              # any signed-in account; guests do not see it
+ACCOUNT_ONLY = {"major-1-think"}                                              # any signed-in account; guests see it greyed out and cannot use it
 ALIASES = {"major-1-king-preview": "king-1-preview"}                        # the preview's first name
 LEGACY_IDS = {"major-v1", "major-v2", "major-v3", "major-v4", "major"}      # older ids (saved chats, old clients) all mean major-1
 
@@ -339,8 +339,9 @@ async def chats_delete_all(request: Request):
 
 @app.get("/api/models")
 async def models(request: Request):
-    return {"default": DEFAULT_MODEL,
-            "models": [{"id": k, "label": MODEL_INFO.get(k, ("", k, ""))[1], "desc": MODEL_INFO.get(k, ("", k, ""))[2]} for k, p in MODELS.items() if can_use(k, request)]}
+    info = lambda k: {"id": k, "label": MODEL_INFO.get(k, ("", k, ""))[1], "desc": MODEL_INFO.get(k, ("", k, ""))[2]}
+    return {"default": DEFAULT_MODEL, "models": [info(k) for k in MODELS if can_use(k, request)],
+            "locked": [info(k) for k in MODELS if k in ACCOUNT_ONLY and not can_use(k, request)]}     # shown greyed out to guests; a separate list so other clients never offer them
 
 
 @app.get("/api/health")
