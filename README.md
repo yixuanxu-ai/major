@@ -202,3 +202,7 @@ Replies that show their working are drawn with a dim "reasoning" line above the 
 
 `tools/bench_lm.py` scores any model zero-shot on ARC-Easy, ARC-Challenge, PIQA and HellaSwag with one protocol (answer log-likelihood, length-normalised, full test sets);
 `modal_app.py::bench_models` runs it on a GPU and `tools/make_chart.py` draws the chart in the paper. Major is scored with its deployed numerics (2-bit weights, int8 KV).
+
+## License
+
+AGPL-3.0 (see `LICENSE`). Third-party parts keep their own licenses: see `NOTICE.md`.

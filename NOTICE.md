@@ -6,4 +6,4 @@
 - **Fonts** in `web/fonts/`: Inter and JetBrains Mono (SIL Open Font License 1.1).
 - Whether model weights trained on share-alike text are derivative works is debated; see `docs/NOTES.md`.
 
-The repository itself is under the GPL-3.0 (see `LICENSE`).
+The repository itself is under the AGPL-3.0 (see `LICENSE`), and so are the published model weights.

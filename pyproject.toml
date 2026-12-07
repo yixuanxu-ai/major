@@ -8,7 +8,7 @@ version = "0.2.1"
 description = "Full-screen terminal chat for Major, a tiny language model (sign-in required)."
 readme = "major_chat/README.md"
 requires-python = ">=3.9"
-license = "GPL-3.0-or-later"
+license = "AGPL-3.0-or-later"
 dependencies = ["prompt_toolkit>=3.0.40"]
 keywords = ["llm", "chat", "tui", "terminal", "tiny-model"]
 classifiers = [
