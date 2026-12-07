@@ -7,10 +7,10 @@ tags: [chat, tiny, esp32, microcontroller, 2-bit]
 
 <p align="center"><img src="banner.png" alt="Major 1" width="100%"></p>
 
-<p align="center">
-  <a href="https://yixuanxu-ai.github.io/major/chat/"><img src="button-try.png" alt="Try out" height="44" style="display:inline-block"></a>&nbsp;&nbsp;
-  <a href="https://github.com/yixuanxu-ai/major"><img src="button-github.png" alt="GitHub" height="44" style="display:inline-block"></a>
-</p>
+<div align="center" style="display: flex; justify-content: center; gap: 12px; margin-bottom: 32px;">
+  <a href="https://yixuanxu-ai.github.io/major/chat/"><img src="button-try.png" alt="Try out" width="150" style="margin: 0;"></a>
+  <a href="https://github.com/yixuanxu-ai/major"><img src="button-github.png" alt="GitHub" width="150" style="margin: 0;"></a>
+</div>
 
 # Major 1 Think
 
