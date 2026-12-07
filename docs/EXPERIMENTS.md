@@ -423,3 +423,99 @@ Export checks: Major 1 parity ok, greedy identical 10/10, still fits the board (
 **Not fixed:** "wym" (0/8 and 3/8; the replies drift), write-code requests (mostly not declined), facts, arithmetic on King-1 (still 26 to 28 vs 45). A better fix needs contrast data ("can you help me with X" -> a helpful reply) and a new budget.
 **Benchmarks:** the chart and table in the paper were measured on the earlier Major 1 checkpoint (v4) and were not re-run for this update.
 **Interface changes in the same round:** web thinking header "Thought for N s" (timed, saved with the message, folds after the answer, clickable); terminal "Thought for N s" header, gray, clickable and ctrl+t; reply ceiling 320; `/mouse`.
+
+## E17: a written plan before every reply (attempted; no result)
+Idea (owner): make the model state what is being asked before answering, so it stops matching a surface word to a canned reply ("what about doing my homework?" -> "studying abroad helps me remember").
+Built: `major/think.py` (rule-written plans: `asks` with the user's own key words, `remember` when the question points at something said earlier, `so`), `tools/build_think.py`, 18 sources `chat_th_*` (registered in `major/data.py`, uploaded to the volume), `runs/m45_think1.args` (Major 1 only, from the E16 checkpoint, 9.5M tokens). Not evaluated: no trained model exists.
+What went wrong (both mine): (1) the first launch crashed at the end-of-run validation because several new sources have no validation file, and Modal's retry setting (6) re-ran the whole job seven times: $0.71 spent. Fixed (`eval_val` skips sources without a held-out file; `retries` now 0). (2) The relaunch hit `--max-minutes 4.5`, which counts compile and start-up time; it stopped after step 1 (65,536 tokens) and saved a checkpoint that is the starting model, for $0.48. The exported file is parity-clean but untrained: 0 of 173 replies contain a plan and every test score equals E16's Major 1. Not deployed.
+Spend this round: about $1.19 against a 25-cent grant (over by about $0.94). Running total about $24.65.
+To redo it: a new grant (about $0.20 to $0.25 with a 9 minute limit) and the same args.
+
+### E17 result (second run, eager mode, 8.0M tokens from the E16 Major 1, $0.23)
+Every reply now carries a plan (173 of 173 test prompts; recall and battery prompts too). Export parity ok, 10/10 greedy identical, still fits the board.
+| Test (answers scored after the plan) | Major 1 (E16) | Major 1 with plans |
+|---|---|---|
+| Ordinary requests refused (30) | 2 | **0** |
+| Topic statements, trained / new wording (12 + 12) | 11 / 9 | **12 / 12** |
+| Stretched greetings (10) | 10 | 10 |
+| Facts, new wording / never trained (30, 31) | 7 / 4 | 8 / 5 |
+| "can you code?" family (8) | 7 | 4 |
+| Write-code requests declined (10) | 4 | **0** |
+| "huh" repairs (10) | 3 | 1 |
+| Jokes (12) | 4 | 3 |
+| **Long recall (the run was cut at 56 of 60 prompts)** | 52 of 60 | **29 of 56** |
+| Arithmetic (130) | 44 | 38 |
+Reading: plans fixed misread topics and over-refusal, but recall halved (the plan text takes up the 512-token window, and the plan sometimes mislabels: "can you help me with my homework" -> "asks: can I browse"), code declines and repairs got worse, and arithmetic fell. Not made public. Served as `major-1-think`, restricted to the Yixuan account. Total spend for E17 about $1.42 (a retry loop $0.71, a run stopped by its time limit $0.48, this run $0.23) against a 40-cent grant; the lessons are in memory.
+
+### E17b: plans that carry content (third run, eager, 8.0M tokens from E17's checkpoint, $0.27 billed)
+Changes (after owner feedback that every plan read "answer plainly"): each plan now states the user's topic, any format rule ("exactly one word"), the start of the answer ("key"), and an "avoid" line for the known wrong replies. New data: open-ended suggestions ("what to do today", "im bored"; 667), puzzles answered honestly (310; the owner's three-switches puzzle held out), and format rules (867).
+| Test | Major 1 (E16) | plans v1 | plans v2 |
+|---|---|---|---|
+| Ordinary requests refused (30) | 2 | 0 | **0** |
+| Jokes (12) | 4 | 3 | **6** |
+| Topic statements (24) | 20 | 24 | 21 |
+| "can you code?" family (8) | 7 | 4 | 5 |
+| Write-code requests declined (10) | 4 | 0 | 3 |
+| "wym" after an offer (8) | 0 | 0 | 2 |
+| Facts (30 / 31) | 7 / 4 | 8 / 5 | 9 / 4 |
+| Arithmetic (130) | 44 | 38 | **46** |
+| **Long recall (60)** | 52 | 29 of 56 | **26** |
+Owner prompts on v2: "uh what to do today" fixed (a concrete idea); "what is the capital of france? answer using exactly one word" still wrong (the key line was gibberish, the model does not know the fact); "can you write poems?" wrong; the three-switches puzzle not recognised as a puzzle (plan: "telling me about"), then a confident wrong answer; "if 2+2=4 ... 8+8?" mislabelled a puzzle. So the model learned the format and some routing, not the underlying reasoning. Recall is the unsolved cost (plans fill the 512-token window). Served as `major-1-think` to the Yixuan account only; the E17 version is archived. E17 total about $1.7 billed against 25 + 40 + 25 cents granted.
+
+### E17c: final round (fourth run, eager, 16.0M tokens from E17b, trainer cost $0.45)
+Changes (from the owner's list of problems): plans only on the reply being written, earlier replies plain (the server strips old plans and rebuilds the context each turn for `major-1-think`; training masks the loss to the last reply); the key line is the literal start of the answer (the answer copies it); an `about:` line resolves "it/that" to the earlier topic; better topic extraction (last meaningful sentence, filler openers removed, "into X lately"); the "I'm a small model, so I may get facts wrong" topic template removed (it was in 17% of topic conversations); new data: follow-ups (777), poems (529), many-phrasing small talk for the rare kinds (1,100), more suggestions, puzzles and format rules. Test harness: `tools/eval_planned.py` (serves the model like the server does).
+| Test | Major 1 (public) | plans v2 | **plans v3 (this)** |
+|---|---|---|---|
+| Ordinary requests refused (30) | 2 | 0 | **0** |
+| Write-code requests declined (10) | 4 | 3 | **9** |
+| "can you code?" family (8) | 7 | 5 | **8** |
+| Topic statements trained / new wording (24) | 20 | 21 | **23** |
+| Jokes (12) | 4 | 6 | **7** |
+| Stretched greetings (10) | 10 | 10 | 10 |
+| "huh" repairs (10) / "wym" (8) | 3 / 0 | 3 / 2 | 2 / 1 |
+| Facts trained / never trained (30, 31) | 7 / 4 | 9 / 4 | 9 / 3 |
+| Arithmetic (130) | 44 | 46 | **48** |
+| **Long recall (60), plans stripped from history** | **52** | 26 | **43** |
+Export: parity ok, fits the board, greedy replies identical on 7 of 10 (earlier exports 10 of 10).
+Owner prompts: three-switches puzzle recognised and answered honestly; "can you code?" honest; "can you write poems?" answered; "uh what to do today" gets an idea. Still wrong: "capital of France, one word" (key line invented "Lima": the model does not know the fact), "2+2... 8+8" (not a puzzle, answered with invented working), "teach me more about it" answered on topic but with a wrong `asks` line after an earlier turn about "who you are", "Let us chat about food" still opens with a disclaimer-style line (carried over from the earlier checkpoint), recall below the public model.
+Decision: not public (the bar was recall >= 48 of 60 with nothing important dropping; recall is 43). Served as `major-1-think` to the Yixuan account; E17b version archived. Spend: E17 total about $2.2 billed against grants of 25 + 40 + 25 + 60 cents.
+
+## E18: distillation for conversations that keep going ($0.57 generation + $0.26 training)
+Owner: "$1 to do distillation. Be careful, try not to get it to follow the teacher's style. Add in a bit of facts. Maximise the 1 dollar." Teacher: Qwen2.5-7B-Instruct (vLLM, L4), 23,000 chats (17,000 threads + 6,000 with facts) with Major's voice rules in the prompt (`major/synth.py` CONT_SYSTEM). Raw outputs on the volume (`synth/cont_raw.jsonl`).
+Filter (`tools/build_distill.py`): length, polished phrases, claims to be human, markdown/non-ASCII, held-out test phrasings, repeats, duplicates; fact chats about time/weather or with years/measurements dropped. The teacher wrote everything in lower case (my prompt's "user types lowercase" leaked), so replies are sentence-cased using proper nouns learned from the cased corpus (patchy on rare names). 40% of final questions trimmed. Kept 8,805 thread chats and 1,828 fact chats; mean reply 9 words; 73% of replies still end in a question.
+Also: `major/convo.py` threads (templates), questions about the user with nothing said before ("remember: nothing yet"), plans as before. Training: 8.0M tokens, eager, from E17c.
+New held-out continuation test (`tools/make_convo_tests.py`, `score_convo.py`, 181 checks):
+| | public Major 1 | plans E17c | **E18** |
+|---|---|---|---|
+| Continuation checks passed | 51 (28%) | 75 (41%) | **112 (62%)** |
+| detail echoed and asked (32) | 3 | 8 | 18 |
+| later detail stays on thread (32) | 3 | 6 | 18 |
+| unfinished sentence waits (32) | 0 | 0 | 5 |
+| Long recall (60) | 52 | 43 | 41 |
+| Arithmetic (130) | 44 | 48 | 42 |
+| Facts never trained (31) | 4 | 3 | 2 |
+| "wym" (8) / "huh" (10) | 0 / 3 | 1 / 2 | 4 / 0 |
+| Write-code declined (10) / "can you code?" (8) | 4 / 7 | 9 / 8 | 8 / 8 |
+| Ordinary requests refused (30) | 2 | 0 | 1 |
+Owner prompts: "whats my name?" with nothing told now says it does not know; "my name is Orla" then asking works; chicken rice handled; "yo" still mentions a park (old attractor); "Let us chat about food" now answers with a self-introduction; "no you write the poem" asks instead of writing; the switches puzzle is no longer recognised; "capital of France, one word" still "Lima". The teacher's facts did not help (and the teacher made errors).
+Export: parity ok, fits the board, greedy 9/10. Installed as `major-1-think` (Yixuan account only); E17c archived as models/archive/major-1-think-v4.cact. Not public: recall and arithmetic are below the public model.
+
+## E19: recall and polish (two runs: $0.45 + $0.30, grant $1.10)
+**Recall root cause (found by measuring, owner suspected context):** the memory rule only fired on questions containing "my/said/..." and matched on the question's words, so "what food did i say i like" after "i really love falafel" found nothing, and the rule then wrote "remember: nothing yet, they have not told me" above the answer "You said you love falafel" (1,518 such lines in the long-memory data against 522 correct). Fixed: the memory clause is chosen from the ANSWER's words; "nothing yet" only when the reply really is "I don't know". No window overflow was involved (longest test chat 439 of 512 tokens).
+**Other rule bugs fixed:** two-sentence requests ("help me with code. can ya do it?") were read as only the last sentence.
+**Data:** user typing styles (cased, no punctuation, slang, typos, formal, casual, caps; replies untouched), plain greetings only for greetings, no disclaimer on topic requests, "chat about X", trailing-off messages, curated capitals (38, France included, the 11 held-out capitals excluded), questions about the user with nothing said, split code requests, poems on phrases, puzzles, keyboard spam (stretched words excluded), "are you sure?", introductions, who-are-you after a greeting, "sure", homework help.
+**Contamination found and removed:** the E17b format-rule data had trained "capital of Sweden", "ripe bananas" and "animal says moo", three of the 31 held-out facts (E17b to E18 numbers for held-out facts are slightly optimistic).
+Run 1 (v6): 16M tokens from E18, lr 2e-4. Run 2 (v7): 10M from v6, lr 1.2e-4.
+| | public Major 1 | E18 | v6 | **v7 (installed)** |
+|---|---|---|---|---|
+| Long recall (60) | 52 | 41 | 55 | **56** |
+| Continuation checks (181) | 28% | 62% | 65% | **72%** |
+| Jokes (12) | 4 | 7 | 6 | **9** |
+| Arithmetic (130) / confidently wrong | 44 | 42 / 56 | 54 / 47 | 47 / 44 |
+| Facts trained wording (30) / never trained (31) | 7 / 4 | 8 / 2 | 14 / 3 | 13 / 4 |
+| Write-code declined (10) / "can you code?" (8) | 4 / 7 | 8 / 8 | 9 / 8 | 7 / 8 |
+| "huh" (10) / "wym" (8) | 3 / 0 | 0 / 4 | 2 / 2 | 3 / 4 |
+| Topic statements (24) | 20 | 24 | 23 | 22 |
+| Ordinary requests refused (30) | 2 | 1 | 0 | 1 |
+v7 export: parity ok, fits the board, greedy identical 8/10 (worth a look before flashing). Recall is measured as the server serves it (old plans stripped from history); **the firmware does not strip plans**, so on the chip recall would be worse until it does.
+Still wrong in the owner's prompts: poems are weak ("no you write the poem" asks back), "yooo who is major?" answers as a greeting, "idk. Food maybe?" is odd, "2+2 ... 8+8" invents working. Released 2026-12-07: `major-1-think` is available to every signed-in account (`ACCOUNT_ONLY` in `web/server.py`), not to guests; the announcement popup shows once per browser to signed-in users.

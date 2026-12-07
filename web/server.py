@@ -38,13 +38,24 @@ IDLE_SECONDS = int(os.environ.get("MAJOR_IDLE_SECONDS", "1200"))
 MAX_QUEUE = 4
 
 MODEL_INFO = {  # id -> (file, label, description). Public models.
-    "major-1": ("major-1.cact", "major-1", "43M parameters, 2-bit weights, remembers 512 tokens"),
+    "major-1": ("major-1.cact", "Major 1", "Short, friendly chat. Runs on a microcontroller."),
     # server only (too much memory for the chip: its cache is 1,024 tokens); the file is never in the public repo
     # experimental build, only for the accounts listed in RESTRICTED (it refuses a few ordinary requests: see EXPERIMENTS E16)
-    "king-1-exp": ("king-1-exp.cact", "king-1 exp", "Experimental: fixes shouted greetings and 'can you code?', but may refuse some ordinary requests. Invite only."),
-    "king-1-preview": ("king-1-preview.cact", "king-1 preview", "Remembers much longer conversations. Preview, server only."),
+    "king-1-exp": ("king-1-exp.cact", "King 1 Exp", "Experimental: fixes shouted greetings and 'can you code?', but may refuse some ordinary requests. Invite only."),
+    "major-1-think": ("major-1-think.cact", "Major 1 Think", "Writes a short plan before it answers."),
+    "king-1-preview": ("king-1-preview.cact", "King 1 Preview", "Remembers much longer conversations. Preview, server only."),
 }
+PLANNED = {"major-1-think"}                      # models that write "Thinking: ... Answer: ..."; earlier plans are kept out of their context (recall)
+_PLAN = re.compile(r"^\s*Thinking:.*?\bAnswer:\s*(.*)$", re.S)
+
+
+def strip_plan(text: str) -> str:
+    m = _PLAN.match(text or "")
+    return m.group(1).strip() if m else text
+
+
 RESTRICTED = {"king-1-exp": {"yixuan"}}                                       # model id -> usernames (lowercase) allowed to see and use it
+ACCOUNT_ONLY = {"major-1-think"}                                              # any signed-in account; guests do not see it
 ALIASES = {"major-1-king-preview": "king-1-preview"}                        # the preview's first name
 LEGACY_IDS = {"major-v1", "major-v2", "major-v3", "major-v4", "major"}      # older ids (saved chats, old clients) all mean major-1
 
@@ -58,16 +69,16 @@ def _find(name):                                    # models/ in the repo, or th
 
 
 MODELS = {k: _find(v[0]) for k, v in MODEL_INFO.items() if _find(v[0])}
-DEFAULT_MODEL = next((k for k in MODELS if k not in RESTRICTED), "")
+DEFAULT_MODEL = next((k for k in MODELS if k not in RESTRICTED and k not in ACCOUNT_ONLY), "")
 
 
 def can_use(model: str, request) -> bool:
     """Public models are open to everyone; restricted ones only to the listed signed-in accounts."""
     allow = RESTRICTED.get(model)
-    if allow is None:
+    if allow is None and model not in ACCOUNT_ONLY:
         return True
     u = accounts.user_for(_bearer(request)) if request is not None else None
-    return bool(u) and u[1].lower() in allow
+    return bool(u) and (allow is None or u[1].lower() in allow)
 
 
 def resolve_model(m):
@@ -108,6 +119,8 @@ class Engine:
             buf += dec.decode(chunk)
 
     async def feed(self, user: str, assistant: str):
+        if self.sig[0] in PLANNED:
+            assistant = strip_plan(assistant)              # history holds the answers only, as in training
         self.proc.stdin.write(f"/feed {one_line(user)}\t{one_line(assistant, 2000)}\n".encode())
         await self.proc.stdin.drain()
         await self._until_prompt()
@@ -318,8 +331,7 @@ async def chats_delete_all(request: Request):
 @app.get("/api/models")
 async def models(request: Request):
     return {"default": DEFAULT_MODEL,
-            "models": [{"id": k, "label": MODEL_INFO.get(k, ("", k, ""))[1], "desc": MODEL_INFO.get(k, ("", k, ""))[2],
-                        "size_mb": round(os.path.getsize(p) / 1e6, 1)} for k, p in MODELS.items() if can_use(k, request)]}
+            "models": [{"id": k, "label": MODEL_INFO.get(k, ("", k, ""))[1], "desc": MODEL_INFO.get(k, ("", k, ""))[2]} for k, p in MODELS.items() if can_use(k, request)]}
 
 
 @app.get("/api/health")
@@ -349,7 +361,7 @@ async def generate(chat_id, model, message, history, temp, max_new):
             try:
                 sig = (model, temp, max_new)
                 e = ENGINES.get(chat_id)
-                if not (e and e.sig == sig and e.turns == len(history) and e.proc and e.proc.returncode is None):
+                if not (e and model not in PLANNED and e.sig == sig and e.turns == len(history) and e.proc and e.proc.returncode is None):
                     await drop(chat_id)
                     while len(ENGINES) >= MAX_ENGINES:
                         await drop(min(ENGINES, key=lambda k: ENGINES[k].last_used))

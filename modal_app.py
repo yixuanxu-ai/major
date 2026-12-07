@@ -181,7 +181,7 @@ def bench_run(gpu: str = "T4", preset: str = "needle2", batch: int = 32, seq_len
 # -------------------------------------------------------------------- train
 
 @app.function(volumes={"/vol": VOL}, gpu="H100", timeout=24 * 3600,
-              retries=modal.Retries(max_retries=6, initial_delay=15.0, backoff_coefficient=1.0))
+              retries=modal.Retries(max_retries=0, initial_delay=15.0, backoff_coefficient=1.0))
 def train(args: str, gpu: str = "H100"):
     from major import train as T
     t0 = time.time()
@@ -320,6 +320,31 @@ def synth_run(n: int = 8000, teacher: str = "Qwen/Qwen2.5-7B-Instruct", gpu: str
     r = synth.with_options(gpu=gpu).remote(n, teacher, seed, gpu, mode)
     _ledger({"kind": "synth", "gpu": gpu, "n": n, "seconds": r.get("seconds"),
              "cost": r.get("cost")})
+    print(json.dumps(r, indent=1))
+
+
+@app.function(image=vllm_image, volumes={"/vol": VOL}, gpu="L4", timeout=2 * 3600)
+def synth_cont(n_cont: int = 17000, n_fact: int = 6000, teacher: str = "Qwen/Qwen2.5-7B-Instruct", seed: int = 0, gpu: str = "L4"):
+    """E18: teacher chats that keep a thread going + simple facts inside chats. Writes only the raw teacher outputs (filtering and plans happen locally)."""
+    from vllm import LLM, SamplingParams
+    from major import synth as S
+    t0 = time.time()
+    llm = LLM(teacher, dtype="bfloat16", max_model_len=2048, gpu_memory_utilization=0.9)
+    P = S.build_continue_prompts(n_cont, seed) + S.build_factchat_prompts(n_fact, seed)
+    outs = llm.chat([p["messages"] for p in P], SamplingParams(temperature=0.85, top_p=0.95, max_tokens=420, seed=seed))
+    os.makedirs("/vol/synth", exist_ok=True)
+    with open("/vol/synth/cont_raw.jsonl", "w") as f:
+        for i, (p, o) in enumerate(zip(P, outs)):
+            f.write(json.dumps({"i": i, "mode": "cont" if i < n_cont else "fact", "prompt": p["messages"][1]["content"], "text": o.outputs[0].text}) + "\n")
+    VOL.commit()
+    s = time.time() - t0
+    return {"n": len(P), "seconds": s, "cost": _cost(s, gpu)}
+
+
+@app.local_entrypoint()
+def synth_cont_run(n_cont: int = 17000, n_fact: int = 6000, gpu: str = "L4"):
+    r = synth_cont.with_options(gpu=gpu).remote(n_cont, n_fact, "Qwen/Qwen2.5-7B-Instruct", 0, gpu)
+    _ledger({"kind": "synth_cont", "gpu": gpu, "n": r["n"], "seconds": r["seconds"], "cost": r["cost"]})
     print(json.dumps(r, indent=1))
 
 

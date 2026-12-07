@@ -98,6 +98,21 @@ The longer memory works, and widening the window alone does not (7 of 30 against
 
 A small follow-up round (about $0.39) targeted transcript failures: a shouted greeting ("YOOOOO") answered with a "message got scrambled" repair, and "can you code?" answered with an unrelated reply. After it, Major 1 handles 10 of 10 stretched greetings (was 9) and declines 7 of 8 coding-ability questions (was 0), with no change beyond noise on greeting loops (12%), long recall (52 of 60) or arithmetic (44 of 130). It refuses 2 of 30 ordinary requests (was 1). "wym"-style confusion is still not handled (0 of 8). The benchmark chart in section 6 was measured on the earlier checkpoint and was not re-run. The server also offers an experimental fixed King-1 to one account; it refuses 3 of 30 ordinary requests and is not public. See `docs/EXPERIMENTS.md` (E16).
 
+### Major 1 Think: a short plan before every reply (E17 to E19)
+
+**Major 1 Think** has the same architecture and file size as Major 1. Before each answer it writes a few short lines: what the user asks, anything they said earlier that matters, and the first words of the answer. It was tuned on rule-written plans and on filtered conversations from a teacher model (Qwen2.5-7B-Instruct). It is available on the website to signed-in accounts.
+
+| Test | Major 1 | Major 1 Think |
+|---|---|---|
+| Long recall (60) | 52 | 56 |
+| Conversation continuation checks (181) | 51 | 130 |
+| Jokes (12) | 4 | 9 |
+| Arithmetic (130) | 44 | 47 |
+| Write-code requests declined (10) | 4 | 7 |
+| Facts never trained (31) | 4 | 4 |
+
+The continuation test was written for this work, and its checks are simple patterns (does the reply use the topic, does it ask something), so it measures staying on topic and not understanding. The plans improve routing; they are not reasoning. Recall is measured with old plans removed from the history, which the server does and the firmware does not yet do. Neither model understands serious or distressing messages, and replies to them can be badly wrong: do not rely on either for support, safety or medical questions. See `docs/EXPERIMENTS.md`.
+
 ## 6. Benchmarks against other small models
 
 ![Major 1 against small open models on four zero-shot benchmarks](benchmarks.png)

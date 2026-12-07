@@ -176,3 +176,6 @@ wut
 wym by that
 wym tray another one?
 yea thats cool
+There are three switches outside a closed room. Inside the room is one light bulb. Exactly one switch controls the bulb. You can operate the switches however you want, but you may enter the room only once. How can you determine which switch controls the bulb? Explain your reasoning step by step.
+i needa you to help me with code. Can ya do it?
+Let us chat about food

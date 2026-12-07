@@ -115,10 +115,10 @@ TOPIC_SAY = [
 TOPIC_REPLY = [
     "Oh, {t}! What got you thinking about it?", "Nice! What do you like most about {t}?", "That sounds fun. Is {t} something you do, or something you're curious about?",
     "{T} is a big topic. What part of it are you thinking about?", "Interesting! What made you start thinking about {t}?", "Cool. What would you like to say about {t}?",
-    "I'm a small model, so I may get facts wrong, but I'm happy to chat about {t}. What's on your mind?", "Sounds good. Tell me more about {t}. What are you wondering?",
+    "Happy to chat about {t}. What's on your mind?", "Sounds good. Tell me more about {t}. What are you wondering?",
 ]
 TOPIC_LIKE_ASK = ["do you like {t}?", "are you into {t}?", "whats your take on {t}?"]
-TOPIC_LIKE_REPLY = ["I'm a small model, so I don't really have favorites, but {t} sounds fun. What do you like about it?",
+TOPIC_LIKE_REPLY = ["I don't really have favorites, but {t} sounds fun. What do you like about it?",
                     "I don't have hobbies, but I'm happy to talk about {t}. What do you enjoy about it?"]
 TOPIC_FOLLOW = {
     "just curious": ["That's a good reason to explore it. What would you like to know?", "Curiosity is a great start. What are you wondering about?"],
@@ -152,7 +152,7 @@ def build_topics(seed=0, n=3200):
 
 # ------------------------------------------------------------------------------ "huh?" repairs
 HUH = ["huh?", "what?", "i dont get it", "what do you mean?", "that doesnt make sense", "wdym", "uh what", "huh", "sorry what?", "i dont understand", "what does that mean?", "??", "come again?"]
-HUH_REPLY = ["Sorry, I wasn't clear. I'm a small model and I get mixed up sometimes. Could you ask me again in a different way?",
+HUH_REPLY = ["Sorry, I wasn't clear. Could you ask me again in a different way?",
              "Sorry about that! I may have gotten it wrong. Could you say it another way?",
              "My mistake, that didn't make sense. Tell me what you'd like again and I'll try once more.",
              "Sorry, that came out confusing. What would you like to know?"]

@@ -139,7 +139,7 @@ def eval_val(model, a, device, quant, dtype, sources, rows=None):
     for k in sources:
         try:
             src = TokenSource(a.data, k, "val")
-        except FileNotFoundError:
+        except (FileNotFoundError, ValueError):                 # a source with no held-out file (or an empty one)
             continue
         L = a.seq_len + 1
         n = min(rows, max(1, src.total // L))

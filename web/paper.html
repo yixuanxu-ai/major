@@ -182,6 +182,50 @@
 <p>The longer memory works, and widening the window alone does not (7 of 30 against 6 with a header patch and no training). The added facts did not stick, and arithmetic got worse, so the preview is a better conversationalist over long chats and a worse calculator. Code requests are still mostly not declined. Details and caveats are in <code>docs/EXPERIMENTS.md</code> (E15).</p>
 <h3>Fixes after release (E16)</h3>
 <p>A small follow-up round (about $0.39) targeted transcript failures: a shouted greeting ("YOOOOO") answered with a "message got scrambled" repair, and "can you code?" answered with an unrelated reply. After it, Major 1 handles 10 of 10 stretched greetings (was 9) and declines 7 of 8 coding-ability questions (was 0), with no change beyond noise on greeting loops (12%), long recall (52 of 60) or arithmetic (44 of 130). It refuses 2 of 30 ordinary requests (was 1). "wym"-style confusion is still not handled (0 of 8). The benchmark chart in section 6 was measured on the earlier checkpoint and was not re-run. The server also offers an experimental fixed King-1 to one account; it refuses 3 of 30 ordinary requests and is not public. See <code>docs/EXPERIMENTS.md</code> (E16).</p>
+<h3>Major 1 Think: a short plan before every reply (E17 to E19)</h3>
+<p><strong>Major 1 Think</strong> has the same architecture and file size as Major 1. Before each answer it writes a few short lines: what the user asks, anything they said earlier that matters, and the first words of the answer. It was tuned on rule-written plans and on filtered conversations from a teacher model (Qwen2.5-7B-Instruct). It is available on the website to signed-in accounts.</p>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Major 1</th>
+<th>Major 1 Think</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Long recall (60)</td>
+<td>52</td>
+<td>56</td>
+</tr>
+<tr>
+<td>Conversation continuation checks (181)</td>
+<td>51</td>
+<td>130</td>
+</tr>
+<tr>
+<td>Jokes (12)</td>
+<td>4</td>
+<td>9</td>
+</tr>
+<tr>
+<td>Arithmetic (130)</td>
+<td>44</td>
+<td>47</td>
+</tr>
+<tr>
+<td>Write-code requests declined (10)</td>
+<td>4</td>
+<td>7</td>
+</tr>
+<tr>
+<td>Facts never trained (31)</td>
+<td>4</td>
+<td>4</td>
+</tr>
+</tbody>
+</table>
+<p>The continuation test was written for this work, and its checks are simple patterns (does the reply use the topic, does it ask something), so it measures staying on topic and not understanding. The plans improve routing; they are not reasoning. Recall is measured with old plans removed from the history, which the server does and the firmware does not yet do. Neither model understands serious or distressing messages, and replies to them can be badly wrong: do not rely on either for support, safety or medical questions. See <code>docs/EXPERIMENTS.md</code>.</p>
 <h2>6. Benchmarks against other small models</h2>
 <p><img alt="Major 1 against small open models on four zero-shot benchmarks" src="../assets/benchmarks.png" /></p>
 <p>We scored Major and five small open models with one protocol: zero-shot multiple choice, each answer scored by its log-likelihood after the question, normalised by length (<code>acc_norm</code>), on the <strong>full</strong> test sets (ARC-Easy 2,376, ARC-Challenge 1,172, PIQA 1,838, HellaSwag 10,042). The same code ran on every model. Major was scored with its deployed numerics (2-bit weights, int8 KV cache). We checked the harness on GPT-2 and SmolLM2-135M, whose numbers match the published ones to within a point or so.</p>

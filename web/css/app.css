@@ -310,3 +310,19 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.35)}
 /* the thinking header is a plain sentence, not a label */
 .reason .rl{text-transform:none;letter-spacing:0;font:13px/1.5 var(--sans);color:var(--mute)}
 .reason .rl:hover{color:var(--ink2)}
+
+/* "Introducing" popup: the same blocky look as the other dialogs (square corners, thin lines, mono labels); picture on the right */
+.promo{position:fixed;inset:0;margin:auto;height:max-content;width:min(800px,94vw);display:grid;grid-template-columns:1fr 1fr;background:#0a0a0a;border:1px solid var(--line2);border-radius:4px;overflow:hidden;z-index:61;animation:fade .2s both}
+.promo[hidden]{display:none}
+.promo-l{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:34px 32px;gap:14px}
+.promo-l h2{font-size:25px;line-height:1.15;font-weight:600;letter-spacing:-.015em;margin:0}
+.promo-l p{margin:0 0 6px;font-size:14px;line-height:1.6;color:var(--mute)}
+.promo-go{height:44px;padding:0 22px;background:#fff;color:#000;border:0;border-radius:3px;font:600 14.5px var(--sans);cursor:pointer;transition:opacity .15s}
+.promo-go:hover{opacity:.88}
+.promo-r{position:relative;min-height:400px;background:#111;border-left:1px solid var(--line2)}
+.promo-r img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block}
+.promo-x{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:3px;border:1px solid var(--line2);background:rgba(0,0,0,.7);color:#fff;font-size:19px;line-height:1;cursor:pointer;transition:border-color .15s,background .15s}
+.promo-x:hover{border-color:#fff;background:#000}
+@media (max-width:680px){.promo{grid-template-columns:1fr}.promo-r{display:none}.promo-l{padding:26px 22px}}
+/* model menu: names in the same bold sentence-case style */
+.opt .n{font:600 14px var(--sans);letter-spacing:-.01em;color:#fff}

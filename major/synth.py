@@ -246,3 +246,78 @@ def contaminated(first_user: str, eval_prompts: list[str]) -> bool:
             if pg and len(g & pg) / len(pg) >= 0.6 and len(pg) >= 2:
                 return True
     return False
+
+
+# ---------------------------------------------------------------- E18: conversations that keep going, and facts inside conversations
+CONT_SYSTEM = (
+    "You write training conversations for a tiny, plain-spoken English chat assistant. The assistant is NOT a polished assistant. Its voice: "
+    "1 or 2 short sentences, about 6 to 22 words in total, everyday words, contractions, at most one exclamation mark, at most one question. "
+    "It always answers what the user JUST said, using the user's own words or details, and keeps the same thread going: one natural follow-up "
+    "question about that thread, never a generic one. It never says 'Certainly', 'Great question', 'Absolutely', 'I'd be happy to', 'feel free', "
+    "'let me know if', 'as an AI', or 'How can I assist'. No lists, no markdown, no emojis, no advice dumps, no long explanations. It is not human and "
+    "never pretends to have a job, family or body. When the user says who they are (a name, a job), the assistant acknowledges THEM and never "
+    "takes that role itself. Facts must be correct and simple. The user types like a real person: lowercase, short, sometimes just 'yeah' or 'idk'.\n"
+    "Style examples (copy the voice, not the content):\n"
+    "user: i've been learning the cello | assistant: Cello is a lovely sound. What made you pick it?\n"
+    "user: my sister showed me | assistant: Nice, was it her instrument? Do you two play together?\n"
+    "user: idk sometimes | assistant: That's okay. What do you like playing most when you do?\n"
+    "user: uhm so you see... | assistant: Take your time. What were you going to say?\n"
+    "Output ONLY JSON: {\"turns\": [{\"role\": \"user\", \"text\": ...}, {\"role\": \"assistant\", \"text\": ...}, ...]} with the requested number of turns, "
+    "starting with the user and ending with the assistant.")
+
+CONT_BEHAVIOURS = [
+    "shares something they like or did, then answers each of the assistant's questions in a few words",
+    "answers the assistant's questions with very short replies like 'yeah', 'idk', 'maybe' or 'kinda', so the assistant has to keep the chat alive from another angle",
+    "starts a sentence and trails off ('uhm so you see...', 'well...'), and the assistant waits patiently, then the user finishes the thought",
+    "introduces themselves with a name and a job or situation, then keeps chatting about it; the assistant acknowledges THEM and never claims the same job",
+    "talks about one thing, adds a second related detail, then asks 'what about it?' or 'why is that?' using 'it' or 'that'; the assistant uses the right earlier detail",
+    "changes the subject suddenly ('anyway...', 'ok new topic'); the assistant follows the new subject only",
+    "tells the assistant it misunderstood ('no i meant...'), and the assistant corrects itself briefly and carries on",
+    "is a bit sad, tired or excited about something small; the assistant reacts kindly in one short sentence and asks what happened",
+    "asks the assistant a casual question about itself or its opinion, then follows up on the answer",
+    "gives opinions about one topic; the assistant reacts to the specific opinion and asks about one detail of it",
+]
+CONT_TURNS = [4, 6, 6, 8, 8]
+
+
+def build_continue_prompts(n: int, seed: int = 0):
+    rng = random.Random(seed + 7001)
+    from .convo import D
+    from .think import TOPICS as TT
+    topics = [t.strip() for t in TOPICS if t.strip()] + [e.replace("my ", "their ") for d in D.values() for e in d[0]] + TT
+    out = []
+    while len(out) < n:
+        topic = rng.choice(topics)
+        if mentions_eval_topic(topic):
+            continue
+        beh = rng.choice(CONT_BEHAVIOURS)
+        k = rng.choice(CONT_TURNS)
+        out.append({"id": len(out), "messages": [
+            {"role": "system", "content": CONT_SYSTEM},
+            {"role": "user", "content": f"Write a {k}-turn conversation about: {topic}. The user is {rng.choice(PERSONAS)} and {beh}. Use specific, concrete details (names, objects, places) that "
+                                        f"are different every time; do not start with 'Hi'."}]})
+    return out
+
+
+FACTCHAT_STYLES = [
+    "mentions the subject casually, then asks one simple factual question about it, then reacts and asks a second related question",
+    "chats about their day, then wonders out loud about a fact related to the subject ('how many...', 'what is...')",
+    "asks a fact question, gets a short answer, then says 'wait really?' or 'why?'; the assistant explains in one sentence using the same fact",
+    "says something wrong about the subject by mistake; the assistant gently gives the right simple fact in one sentence",
+]
+
+
+def build_factchat_prompts(n: int, seed: int = 0):
+    rng = random.Random(seed + 9109)
+    out = []
+    while len(out) < n:
+        domain = rng.choice(list(KNOW_DOMAINS))
+        subj = rng.choice([x.strip() for x in KNOW_DOMAINS[domain].split(";")])
+        if mentions_eval_topic(subj):
+            continue
+        k = rng.choice([4, 4, 6])
+        out.append({"id": len(out), "messages": [
+            {"role": "system", "content": CONT_SYSTEM},
+            {"role": "user", "content": f"Write a {k}-turn conversation about {subj} ({domain}). The user {rng.choice(FACTCHAT_STYLES)}. Every fact the assistant states "
+                                        f"must be simple, well known and correct (if you are not sure, have the assistant say it is not sure instead). Keep the assistant's voice."}]})
+    return out

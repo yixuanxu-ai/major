@@ -124,6 +124,23 @@ function buildModelMenu() {
   }
   setModel(ui.models.some((x) => x.id === S.model) ? S.model : (ui.models[0] && ui.models[0].id));
 }
+/* "Introducing Major 1 Think": shown once to signed-in accounts (the server lists the model only for them) */
+const PROMO_KEY = "major_promo_think1";
+const seenPromo = () => { try { return !!localStorage.getItem(PROMO_KEY); } catch { return false; } };
+function hidePromo() { $("promo").hidden = true; $("promoBack").hidden = true; try { localStorage.setItem(PROMO_KEY, "1"); } catch {} }
+const hasThink = () => ui.models.some((x) => x.id === "major-1-think");
+function showPromo() { $("promo").hidden = false; $("promoBack").hidden = false; }
+function maybePromo() {
+  $("newsField").hidden = !hasThink();                                  // Settings > Show popup
+  if (!hasThink() || seenPromo() || !$("promo").hidden) return;
+  setTimeout(() => { if (!seenPromo()) showPromo(); }, 600);
+}
+$("showPromo").addEventListener("click", () => { sheet(false); setTimeout(showPromo, 150); });
+$("promoX").addEventListener("click", hidePromo);
+$("promoBack").addEventListener("click", (e) => { if (!$("promo").hidden) hidePromo(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("promo").hidden) hidePromo(); });
+$("promoGo").addEventListener("click", () => { setModel("major-1-think"); toast("Model: Major 1 Think"); hidePromo(); });
+
 function toggleMenu(open) {
   const m = $("modelMenu"); open = open ?? m.hidden;
   m.hidden = !open; $("modelBtn").setAttribute("aria-expanded", String(open));
@@ -307,7 +324,7 @@ $("clearAll").addEventListener("click", async () => {
 });
 
 async function loadModels() {
-  const m = await api.models(); ui.models = m.models; buildModelMenu();
+  const m = await api.models(); ui.models = m.models; buildModelMenu(); maybePromo();
 }
 /* ───────── account: sign in, sync ───────── */
 const toDoc = (c) => ({ id: c.id, title: c.title, model: MODEL, created: c.created || c.updated, updated: c.updated,
