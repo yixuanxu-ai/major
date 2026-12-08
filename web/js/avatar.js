@@ -1,6 +1,6 @@
-// Avatars: an emoji on a colorful background, or (default) the first letter of the name. Saved on the account as "<emoji>:<background>", so only add to the ends of these lists.
+// Avatars: an emoji on a dark, tinted background, or (default) the first letter of the name. Saved on the account as "<emoji>:<background>", so only add to the ends of these lists.
 const EMOJI = ["🦊", "🐼", "🐸", "🦁", "🐙", "🦄", "🐝", "🐢", "🦉", "🐳", "🐧", "🦖", "🐨", "🐯", "🐰", "🦋", "🐬", "🦜", "🐞", "🦩", "🌵", "🍄", "🌻", "🍉", "🍋", "🥑", "🍩", "🍕", "🍜", "🧁", "🚀", "🛸", "🪐", "🌈", "⚡", "🔥", "🌊", "🎸", "🎧", "🎮", "🎨", "🧩", "🪁", "🛹", "👾", "🤖", "👻", "🧊"];
-const BG = [["#ff8a5c", "#ff4d79"], ["#ffd25e", "#ff8f3f"], ["#7ee8a2", "#17a67a"], ["#6fd6ff", "#2a7de1"], ["#a7b6ff", "#5b5bd6"], ["#f7a8e0", "#c04fd1"], ["#ff9a9e", "#b5386a"], ["#b8f07c", "#4f9d3a"], ["#79f0e0", "#118b98"], ["#ffe39a", "#e0a020"], ["#c9b2ff", "#7a45d8"], ["#8fb4c9", "#3c5a73"], ["#ffb199", "#d8452f"], ["#9df3c4", "#2c7be5"]];
+const BG = [["#4a1d2c", "#240d16"], ["#4a3313", "#231807"], ["#12402f", "#081f17"], ["#123457", "#08182b"], ["#262a5e", "#11132f"], ["#451b4c", "#200b25"], ["#4d1730", "#260916"], ["#2c4015", "#141f08"], ["#0e4148", "#061f23"], ["#453a12", "#211b07"], ["#33205c", "#180e2e"], ["#2b3640", "#14191f"], ["#4f2416", "#270f08"], ["#0f3d4f", "#071d27"]];
 const pick = (n, not) => { let i; do i = Math.floor(Math.random() * n); while (n > 1 && i === not); return i; };
 const parse = (v) => { const m = /^(\d{1,2}):(\d{1,2})$/.exec(v || ""); return m && EMOJI[m[1]] && BG[m[2]] ? [+m[1], +m[2]] : null; };
 export const isCustom = (v) => !!parse(v);

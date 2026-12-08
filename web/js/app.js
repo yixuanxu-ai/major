@@ -49,7 +49,7 @@ mobile.addEventListener("change", () => setSide(!mobile.matches && S.side !== fa
 function renderChats() {
   const box = $("chats"); box.innerHTML = "";
   box.classList.toggle("still", !ui.listAnim);
-  const all = [...S.chats].sort((a, b) => b.updated - a.updated), q = ui.q.trim().toLowerCase();
+  const all = [...S.chats].sort((a, b) => b.updated - a.updated); railChats(all); const q = ui.q.trim().toLowerCase();
   const chats = q ? all.filter((c) => (c.title + " " + c.turns.map((t) => t.u + " " + t.a).join(" ")).toLowerCase().includes(q)) : all;
   $("chatCount").textContent = chats.length ? String(chats.length).padStart(2, "0") : ""; $("find").hidden = !all.length;
   if (q && !chats.length) { const p = el("p", "empty-list"); p.textContent = `No chats match "${ui.q.trim()}".`; box.append(p); return; }
@@ -70,6 +70,14 @@ function renderChats() {
     box.append(row);
   }
   ui.listAnim = false;
+}
+/* the collapsed bar keeps the latest chats one click away, as tiles with their first letter */
+function railChats(all) {
+  $("railChats").replaceChildren(...all.slice(0, 6).map((c) => {
+    const b = el("button", c.id === ui.chat ? "on" : ""), t = (c.title || "Chat").trim(); b.type = "button";
+    b.textContent = ([...t.replace(/^[^\p{L}\p{N}\p{Extended_Pictographic}]+/u, "")][0] || "#").toUpperCase();
+    b.dataset.tip = t.length > 42 ? t.slice(0, 41) + "…" : t; b.setAttribute("aria-label", "Open chat: " + t); b.addEventListener("click", () => openChat(c.id)); return b;
+  }));
 }
 function openChat(id) {
   if (ui.busy) return toast("Wait for the reply, or press Stop.");
@@ -488,10 +496,8 @@ $("sideOpen").addEventListener("click", () => setSide(true));
 /* the collapsed sidebar is a bar of icons */
 $("find").addEventListener("input", (e) => { ui.q = e.target.value; renderChats(); });
 $("railOpen").addEventListener("click", () => setSide(true));
-$("railChats").addEventListener("click", () => setSide(true));
 $("railNew").addEventListener("click", newChat);
 $("railFind").addEventListener("click", () => { setSide(true); if ($("find").hidden) toast("No chats to search yet."); else setTimeout(() => $("find").focus(), 60); });
-$("railModels").addEventListener("click", (e) => { e.stopPropagation(); toggleMenu(); });
 $("railSet").addEventListener("click", () => sheet(true));
 $("railMe").addEventListener("click", () => (ui.user ? sheet(true) : authShow(true, "in")));
 $("scrim").addEventListener("click", () => setSide(false));
@@ -500,7 +506,7 @@ $("scrim").addEventListener("click", () => setSide(false));
   $("sideClose").innerHTML = icons.sideClose; $("sideOpen").innerHTML = icons.sideOpen;
   $("openSettings").innerHTML = "<span>Settings</span>" + icons.settings; $("sheetClose").innerHTML = icons.x; $("jump").innerHTML = icons.down;
   $("send").innerHTML = icons.send; $("authClose").innerHTML = icons.x; $("profReset").innerHTML = icons.x; $("profEdit").innerHTML = icons.edit;
-  for (const [id, i] of [["railNew", "compose"], ["railFind", "search"], ["railModels", "grid"], ["railChats", "clock"], ["railPaper", "cap"], ["railSet", "gear"], ["railMe", "user"]]) $(id).innerHTML = icons[i];
+  for (const [id, i] of [["railFind", "search"], ["railSet", "settings"], ["railMe", "user"]]) $(id).innerHTML = icons[i];
   setSide(mobile.matches ? false : S.side !== false);
   renderChats();                                      // the shell paints immediately; the hero waits for the logo
   try {

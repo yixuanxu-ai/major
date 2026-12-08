@@ -33,7 +33,7 @@ html.soft .opt{border-radius:7px}html.soft .opt .s{font:12px var(--sans)}
 html.soft .opt .tick{width:8px;height:8px;border-radius:50%}
 html.soft .turn{padding:12px 0}html.soft .turn+.turn{border-top:0}
 html.soft .turn.usr{grid-template-columns:minmax(0,1fr)}html.soft .turn.usr .who{display:none}html.soft .turn.usr .msg{display:flex;justify-content:flex-end}
-html.soft .u-box{max-width:82%;background:var(--s3);border:0;border-radius:var(--r-xl);padding:9px 16px}
+html.soft .u-box{max-width:82%;background:var(--s3);border:1px solid var(--line2);border-radius:var(--r-lg) var(--r-lg) 4px var(--r-lg);padding:9px 15px}
 html.soft .turn.bot .who:empty:before{border-radius:50%}
 html.soft .caret{width:9px;height:9px;border-radius:50%;vertical-align:.02em}
 html.soft .body code{border-radius:6px}
@@ -44,12 +44,12 @@ html.soft .reason .rl:hover{background:var(--s1)}
 html.soft .reason .rt{font:13.5px/1.65 var(--sans);background:var(--s1);border-radius:var(--r);padding:0 14px}
 html.soft .reason.open .rt{padding:12px 14px;margin-top:6px}
 html.soft .dock{background:linear-gradient(to top,var(--bg) 52%,rgba(10,10,10,0));border-radius:0 0 var(--r-lg) var(--r-lg)}
-html.soft .box{border-radius:24px;background:var(--s1);padding:6px 6px 6px 20px;box-shadow:var(--shadow)}
+html.soft .box{border-radius:var(--r-lg);background:var(--s1);padding:7px 7px 7px 16px;box-shadow:var(--shadow)}
 html.soft .box:focus-within{border-color:#525252;background:var(--s1);box-shadow:var(--ring)}
-html.soft .prompt{display:none}html.soft .send{border-radius:50%;background:var(--ink)}
+html.soft .prompt{display:none}html.soft .send{border-radius:9px;background:var(--ink)}
 html.soft .fine{font-size:12px;letter-spacing:0}
 html.soft .hero.simple .greet{font-size:clamp(24px,4vw,30px)}
-html.soft .chip{border-radius:999px;background:var(--bg);padding:9px 16px}html.soft .chip:hover{background:var(--s3);border-color:var(--line2)}
+html.soft .chip{border-radius:var(--r);background:var(--s1);border-color:var(--line);padding:10px 15px}html.soft .chip:hover{background:var(--s3);border-color:var(--line2)}
 html.soft .ghost{border-radius:var(--r-sm);font-weight:500;box-shadow:var(--shadow)}
 html.soft button.ghost:hover{background:var(--s3);color:var(--ink);border-color:var(--line2)}
 html.soft button.ghost.danger{color:var(--bad)}html.soft button.ghost.danger:hover{background:rgba(248,113,113,.14);color:var(--bad);border-color:transparent}
@@ -117,7 +117,7 @@ html.soft .editor textarea,html.soft .find{border-radius:var(--r);background:var
 html.soft .ctx{border-radius:var(--r-sm)}html.soft .ctx .v{stroke-linecap:round}
 html.soft .tip,html.soft [data-tip]::after{border-radius:7px;background:var(--ink);color:#171717}
 html.soft[data-side="closed"] .main{margin-left:0}
-html.soft .rail>button,html.soft .rail>a{border-radius:50%}html.soft .rail-logo{border-radius:var(--r)!important}
+html.soft .rail button{border-radius:var(--r)}html.soft .rail-chats button{font-family:var(--sans);background:var(--bg)}html.soft .rail-chats button:hover{background:var(--s3)}html.soft #railMe{border-radius:50%}
 html.soft .prof-av button{border-color:var(--bg)}
 
 html.soft .editor .auth-go,html.soft .editor .ghost{height:34px;padding:0 14px;font-size:13px}

@@ -363,7 +363,7 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.35)}
 /* ───── search, avatars, profile ───── */
 .find{width:100%;height:34px;margin:0 0 8px;padding:0 12px;background:transparent;border:1px solid var(--line);border-radius:3px;color:var(--ink);font:13px var(--sans);outline:none}.find::placeholder{color:var(--faint)}.find:focus{border-color:var(--line2)}
 .find::-webkit-search-cancel-button{filter:invert(1) grayscale(1);opacity:.6}
-.av{display:inline-grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;color:#fff;font:600 12.5px/1 var(--sans);text-shadow:0 1px 2px rgba(0,0,0,.25);user-select:none}.av.emoji{font-size:15px;text-shadow:none}
+.av{box-shadow:inset 0 0 0 1px rgba(255,255,255,.13);display:inline-grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;color:#fff;font:600 12.5px/1 var(--sans);text-shadow:0 1px 2px rgba(0,0,0,.25);user-select:none}.av.emoji{font-size:15px;text-shadow:none}
 .side-foot #acct{justify-content:flex-start;gap:10px}.side-foot #acct>svg{margin-left:auto}.side-foot #acct>span:last-of-type{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.side-foot #acct:hover svg{transform:none}
 .prof{display:flex;align-items:center;gap:18px}.prof b{font-size:15px;font-weight:600;word-break:break-word}.prof .hint{margin-top:4px}
 .prof-av{position:relative;flex:none}.prof-av .av{width:72px;height:72px;font-size:30px}.prof-av .av.emoji{font-size:38px}
@@ -374,10 +374,14 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.35)}
 .side{position:relative}
 .rail{position:absolute;inset:0 auto 0 0;width:64px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 0 14px;opacity:0;pointer-events:none;transition:opacity .25s}
 .rail .gap{flex:1}
-.rail>button,.rail>a{position:relative;width:40px;height:40px;display:grid;place-items:center;color:var(--ink2);border-radius:3px;transition:background .15s,color .15s}.rail>button:hover,.rail>a:hover{background:var(--s3);color:#fff}
-.rail>.on{background:var(--s3);color:#fff}.rail svg{width:20px;height:20px}.rail .av{width:34px;height:34px;font-size:15px}.rail .av.emoji{font-size:19px}
+.rail button{position:relative;padding:0;width:38px;height:38px;display:grid;place-items:center;color:var(--mute);border-radius:3px;transition:background .15s,color .15s,border-color .15s}.rail button:hover{background:var(--s3);color:#fff}
+.rail svg{width:18px;height:18px}.rail .av{width:34px;height:34px;font-size:14px}.rail .av.emoji{font-size:18px}
+.rail .rail-new{background:#fff;color:#000;margin-bottom:4px}.rail .rail-new:hover{background:#fff;color:#000}.rail-new:hover .plus:before{transform:rotate(180deg)}.rail-new:hover .plus:after{transform:rotate(270deg)}
+.rail-chats{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding-top:14px;border-top:1px solid var(--line2)}.rail-chats:empty{display:none}
+.rail-chats button{border:1px solid var(--line2);font:500 13px/1 var(--mono);color:var(--mute)}.rail-chats button.on{border-color:#fff;color:#fff}
+@media(max-height:620px){.rail-chats button:nth-child(n+4){display:none}}
 .rail-logo{margin-bottom:14px;color:#fff!important}.rail-logo svg{grid-area:1/1;transition:opacity .15s}.rail-logo svg:first-child{width:26px;height:auto}.rail-logo svg:last-child{opacity:0}.rail-logo:hover svg:first-child,.rail-logo:focus-visible svg:first-child{opacity:0}.rail-logo:hover svg:last-child,.rail-logo:focus-visible svg:last-child{opacity:1}
-.rail [data-tip]::after{content:attr(data-tip);left:calc(100% + 10px);top:50%;transform:translateY(-50%)}.rail [data-tip]:hover::after,.rail [data-tip]:focus-visible::after{opacity:1}
+.rail [data-tip]::after{content:attr(data-tip);left:calc(100% + 12px);top:50%;transform:translateY(-50%);text-transform:none;letter-spacing:0}.rail [data-tip]:hover::after,.rail [data-tip]:focus-visible::after{opacity:1}
 @media(min-width:861px){
   html[data-side="closed"] .app{grid-template-columns:64px 1fr}html[data-side="closed"] .main{border-left-color:var(--line)}html[data-side="closed"] .side{overflow:visible;z-index:8}
   html[data-side="closed"] .rail{opacity:1;pointer-events:auto}html[data-side="closed"] .side-in{visibility:hidden;transition:opacity .2s,transform .42s var(--ease),visibility 0s .2s}html[data-side="closed"] #sideOpen{display:none}

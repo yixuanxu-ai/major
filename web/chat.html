@@ -24,11 +24,9 @@
   <aside class="side" id="side" aria-label="Conversations">
     <nav class="rail" id="rail" aria-label="Quick actions">
       <button type="button" class="rail-logo" id="railOpen" data-tip="Open sidebar" aria-label="Open sidebar"></button>
-      <button type="button" class="on" id="railNew" data-tip="New chat" aria-label="New chat"></button>
+      <button type="button" class="rail-new" id="railNew" data-tip="New chat" aria-label="New chat"><span class="plus" aria-hidden="true"></span></button>
       <button type="button" id="railFind" data-tip="Search chats" aria-label="Search chats"></button>
-      <button type="button" id="railModels" data-tip="Models" aria-label="Models"></button>
-      <button type="button" id="railChats" data-tip="Recent chats" aria-label="Recent chats"></button>
-      <a href="paper/" id="railPaper" data-tip="How Major was made" aria-label="How Major was made"></a>
+      <div class="rail-chats" id="railChats"></div>
       <span class="gap"></span>
       <button type="button" id="railSet" data-tip="Settings" aria-label="Settings"></button>
       <button type="button" id="railMe"></button>
