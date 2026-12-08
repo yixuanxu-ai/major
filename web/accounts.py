@@ -47,6 +47,8 @@ def _db():
     if "display" not in cols:                       # older databases: show the stored (lowercase) name until the user signs up fresh
         c.execute("ALTER TABLE users ADD COLUMN display TEXT")
         c.execute("UPDATE users SET display = name WHERE display IS NULL")
+    if "avatar" not in cols:                        # "<emoji index>:<background index>" chosen on the website; empty = the letter avatar
+        c.execute("ALTER TABLE users ADD COLUMN avatar TEXT NOT NULL DEFAULT ''")
     return c
 
 
@@ -119,6 +121,20 @@ def user_for(token: str):
     with _db() as c:
         r = c.execute("SELECT s.user_id,COALESCE(u.display,u.name) FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires>?", (h, time.time())).fetchone()
     return (r[0], r[1]) if r else None
+
+
+def get_avatar(uid: int) -> str:
+    with _db() as c:
+        r = c.execute("SELECT avatar FROM users WHERE id=?", (uid,)).fetchone()
+    return (r and r[0]) or ""
+
+
+def set_avatar(uid: int, avatar) -> str:
+    if avatar != "" and not (isinstance(avatar, str) and re.fullmatch(r"[0-9]{1,2}:[0-9]{1,2}", avatar)):
+        raise AuthError("bad avatar")
+    with _db() as c:
+        c.execute("UPDATE users SET avatar=? WHERE id=?", (avatar, uid))
+    return avatar
 
 
 def logout(token: str):

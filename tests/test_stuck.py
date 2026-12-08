@@ -46,3 +46,10 @@ def test_normal_replies_are_untouched(monkeypatch):
     parts = ["Thinking:\n- key: Hi!", "\nAnswer: ", "Hi! What's up?"]
     assert run("major-1-think", parts, monkeypatch)[0] == "".join(parts)
     assert run("major-1", ["Hello", " there"], monkeypatch)[0] == "Hello there"
+
+
+def test_context_count_drops_old_plans():
+    plan = "Thinking:\n- asks: hi\n- key: Hello there!\nAnswer: Hello there!"
+    server.MODELS.setdefault("major-1-think", "x")
+    assert server.count_context("major-1-think", [("hi", plan)]) == server.count_context("major-1-think", [("hi", "Hello there!")]) < server.count_context("major-1", [("hi", plan)])
+    assert server.count_context("major-1", []) == 0

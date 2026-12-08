@@ -11,7 +11,6 @@ html.soft .app{background:var(--s1)}
 html.soft .side{background:transparent}
 html.soft .side-in{padding:16px 12px 12px}
 html.soft .main{margin:8px 8px 8px 0;height:calc(100% - 16px);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);transition:margin .42s var(--ease)}
-html.soft[data-side="closed"] .main{margin-left:8px;border-color:var(--line)}
 html.soft .icon-btn,html.soft .act{border-radius:var(--r-sm)}
 html.soft .new{height:38px;border:0;border-radius:var(--r-sm);background:var(--ink);color:#171717;box-shadow:var(--shadow)}
 html.soft .new:hover{background:#e2e2e2;color:#171717}
@@ -84,7 +83,7 @@ html.soft a.btn.ghost,html.soft a.btn.ghost:hover{background:var(--bg);color:var
 html.soft .hero:not(.simple){border-bottom:0}
 html.soft .hero .cta a.btn{height:42px;padding:0 20px}
 html.soft #field{-webkit-mask-image:linear-gradient(to bottom,#000 45%,transparent);mask-image:linear-gradient(to bottom,#000 45%,transparent)}
-html.soft section{border-bottom:0;padding:72px 0}
+html.soft section:not(.scroller){border-bottom:0;padding:72px 0}
 html.soft .eyebrow{display:table;font:500 12.5px var(--sans);letter-spacing:0;text-transform:none;color:var(--ink2);background:var(--s1);border:1px solid var(--line2);border-radius:999px;padding:4px 12px}
 html.soft .specs:not(.x){gap:14px;border-bottom:0;padding-top:8px;padding-bottom:8px}
 html.soft .wrap.specs .spec{background:var(--s1);border:1px solid var(--line);border-radius:var(--r-lg);padding:22px 24px;box-shadow:var(--shadow)}
@@ -111,3 +110,14 @@ html.soft .paper img{border-radius:var(--r-lg)}
 
 html.soft .seg{border:0;border-radius:var(--r);background:var(--s3);padding:4px;gap:4px}html.soft .seg button{height:32px;border-radius:7px}
 html.soft .seg button[aria-checked="true"]{background:var(--bg);color:var(--ink);box-shadow:var(--shadow)}
+
+/* reply editing, ring, search, icon bar */
+html.soft svg{stroke-linecap:round;stroke-linejoin:round}
+html.soft .editor textarea,html.soft .find{border-radius:var(--r);background:var(--s1)}html.soft .editor textarea:focus{border-color:#525252;box-shadow:var(--ring)}html.soft .find{background:rgba(255,255,255,.04);height:36px}
+html.soft .ctx{border-radius:var(--r-sm)}html.soft .ctx .v{stroke-linecap:round}
+html.soft .tip,html.soft [data-tip]::after{border-radius:7px;background:var(--ink);color:#171717}
+html.soft[data-side="closed"] .main{margin-left:0}
+html.soft .rail>button,html.soft .rail>a{border-radius:50%}html.soft .rail-logo{border-radius:var(--r)!important}
+html.soft .prof-av button{border-color:var(--bg)}
+
+html.soft .editor .auth-go,html.soft .editor .ghost{height:34px;padding:0 14px;font-size:13px}

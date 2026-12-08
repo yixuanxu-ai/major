@@ -2,11 +2,12 @@ import { icons } from "./icons.js";
 import * as store from "./store.js";
 import * as api from "./api.js";
 import { format, renderReply, splitReply } from "./format.js";
+import { avatar, isCustom, shuffle } from "./avatar.js";
 
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
 const S = store.get();
-const ui = { chat: null, busy: false, ctrl: null, models: [], locked: [], stick: true, intro: true, listAnim: true, health: null, user: "", syncing: false };
+const ui = { chat: null, busy: false, ctrl: null, models: [], locked: [], stick: true, intro: true, listAnim: true, health: null, user: "", avatar: "", q: "", syncing: false };
 const mobile = matchMedia("(max-width: 860px)");
 let LOGO = "", MARK = "";
 
@@ -42,12 +43,16 @@ $("jump").addEventListener("click", () => { ui.stick = true; scroller.scrollTo({
 function setSide(open) {
   S.side = open; root.dataset.side = open ? "open" : "closed"; store.save();
   $("sideClose").setAttribute("aria-expanded", String(open));
+  $("sideIn").inert = !open; $("rail").inert = open || mobile.matches;                // only the visible half can be reached with the keyboard
 }
+mobile.addEventListener("change", () => setSide(!mobile.matches && S.side !== false));
 function renderChats() {
   const box = $("chats"); box.innerHTML = "";
   box.classList.toggle("still", !ui.listAnim);
-  const chats = [...S.chats].sort((a, b) => b.updated - a.updated);
-  $("chatCount").textContent = chats.length ? String(chats.length).padStart(2, "0") : "";
+  const all = [...S.chats].sort((a, b) => b.updated - a.updated), q = ui.q.trim().toLowerCase();
+  const chats = q ? all.filter((c) => (c.title + " " + c.turns.map((t) => t.u + " " + t.a).join(" ")).toLowerCase().includes(q)) : all;
+  $("chatCount").textContent = chats.length ? String(chats.length).padStart(2, "0") : ""; $("find").hidden = !all.length;
+  if (q && !chats.length) { const p = el("p", "empty-list"); p.textContent = `No chats match "${ui.q.trim()}".`; box.append(p); return; }
   if (!chats.length) { box.append(el("p", "empty-list", ui.user ? "No chats yet. Your chats are saved to your account." : "No chats yet. Sign in to keep your chats.")); return; }
   let last = "", i = 0;
   for (const c of chats) {
@@ -110,6 +115,7 @@ function setModel(id) {
   MODEL = m.id; S.model = m.id; store.save();
   $("modelName").textContent = m.label || m.id;
   for (const o of $("modelMenu").children) o.setAttribute("aria-selected", String(o.dataset.id === MODEL));
+  ring();
 }
 function buildModelMenu() {
   const m = $("modelMenu"); m.innerHTML = "";
@@ -181,41 +187,67 @@ function turnEl(role) {
 function userTurn(text) {
   const { t, m } = turnEl("user"); const b = el("div", "u-box"); b.textContent = text; m.append(b); return t;
 }
-function botTurn(text, meta, isLast) {
-  const { t, m } = turnEl("bot");
+function botTurn(turn, isLast) {
+  const { t, m } = turnEl("bot"), text = turn.a, meta = turn.meta;
   const body = el("div", "body"); body.replaceChildren(renderReply(text || "", null, (body._st = { secs: meta && meta.think })));
   const mt = el("div", "meta");
   m.append(body, mt);
-  fillMeta(mt, text, meta, isLast, t);
+  fillMeta(mt, turn, isLast, t);
   t.classList.toggle("last", !!isLast);
   return t;
 }
-function fillMeta(mt, text, meta, isLast, turn) {
-  mt.innerHTML = "";
-  if (meta?.tokens) {
-    const tps = meta.ms ? Math.round(meta.tokens * 1000 / meta.ms) : 0;
-    const s = el("span"); s.textContent = [`${meta.tokens} tokens`, tps ? `${tps} tok/s` : ""].filter(Boolean).join(" · ");
-    mt.append(s);
-  } else if (meta?.stopped) { const s = el("span"); s.textContent = "stopped"; mt.append(s); }
-  const acts = el("div", "acts");
-  const copy = el("button", "act", icons.copy); copy.title = "Copy"; copy.setAttribute("aria-label", "Copy reply");
-  copy.addEventListener("click", async () => {
+const answerOf = (a) => { const sp = splitReply(a); return sp && sp.hasAnswer ? sp.answer : a; };      // what the reader sees as the reply, without the plan
+function touched() { const c = current(); if (!c) return; c.updated = Date.now(); store.save(); pushChat(c); }
+function fillMeta(mt, turn, isLast, node) {
+  mt.innerHTML = ""; turn.meta = turn.meta || {};
+  const meta = turn.meta, acts = el("div", "acts");
+  const act = (icon, label, fn) => { const b = el("button", "act", icons[icon]); b.type = "button"; b.title = label; b.setAttribute("aria-label", label + " reply"); b.addEventListener("click", fn); acts.append(b); return b; };
+  const copy = act("copy", "Copy", async () => {
+    const text = answerOf(turn.a);
     try { await navigator.clipboard.writeText(text); } catch { const ta = el("textarea"); ta.value = text; document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
     copy.innerHTML = icons.check; copy.classList.add("done"); setTimeout(() => { copy.innerHTML = icons.copy; copy.classList.remove("done"); }, 1300);
   });
-  acts.append(copy);
-  if (isLast) {
-    const re = el("button", "act", icons.redo); re.title = "Regenerate"; re.setAttribute("aria-label", "Regenerate reply");
-    re.addEventListener("click", regenerate); acts.append(re);
-  }
+  act("edit", "Edit", () => editReply(turn, isLast, node));
+  const good = act("up", "Good", () => rate(1)), bad = act("downThumb", "Bad", () => rate(-1));
+  const show = () => { for (const [b, v] of [[good, 1], [bad, -1]]) { b.classList.toggle("set", meta.fb === v); b.setAttribute("aria-pressed", String(meta.fb === v)); } acts.classList.toggle("keep", !!meta.fb); };
+  const rate = (v) => { if (meta.fb === v) delete meta.fb; else meta.fb = v; show(); touched(); };
+  show();
+  if (isLast) act("redo", "Regenerate", regenerate);
   mt.append(acts);
+  const note = meta.edited ? "Edited" : meta.stopped ? "Stopped" : "";
+  if (note) { const s = el("span"); s.textContent = note; mt.append(s); }
+}
+/* Edit a reply in place. The plan above it is kept; the model sees the new text from then on. */
+function editReply(turn, isLast, node) {
+  if (ui.busy) return toast("Wait for the reply, or press Stop.");
+  const box = el("div", "editor"), ta = el("textarea"), row = el("div", "row-btns"), save = el("button", "auth-go", "Save"), no = el("button", "ghost", "Cancel");
+  ta.value = answerOf(turn.a); ta.maxLength = 1900; ta.setAttribute("aria-label", "Edit reply"); save.type = no.type = "button"; row.append(save, no); box.append(ta, row);
+  const size = () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 2, 340) + "px"; save.disabled = !ta.value.trim(); };
+  const back = () => { const n = botTurn(turn, isLast); n.classList.remove("rise"); node.replaceWith(n); };
+  const done = () => {
+    const v = ta.value.trim(), sp = splitReply(turn.a); if (!v) return;
+    if (v !== answerOf(turn.a)) { turn.a = sp && sp.hasAnswer ? `Thinking:\n${sp.think}\nAnswer: ${v}` : v; turn.meta.edited = true; touched(); ring(); }
+    back();
+  };
+  save.addEventListener("click", done); no.addEventListener("click", back); ta.addEventListener("input", size);
+  ta.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); back(); } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); done(); } });
+  (node.querySelector(".ans") || node.querySelector(".body")).replaceChildren(box); node.querySelector(".meta").hidden = true; size(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+}
+/* Context ring: how full the model's memory is, counted by the server with the model's own tokenizer. Hidden until something is sent. */
+let ringN = 0;
+async function ring(pending) {
+  const c = current(), h = (c ? c.turns : []).map((t) => [t.u, t.a]), n = ++ringN, box = $("ctx"); if (pending) h.push([pending, ""]);
+  if (!h.length) { box.hidden = true; return; }
+  let pct; try { const r = await api.context(MODEL, h.slice(-40)); pct = Math.min(100, Math.max(1, Math.round(100 * r.used / r.max))); } catch { return; }
+  if (n !== ringN) return;                                              // a newer count is on its way
+  const t = `${pct}% context used`; box.hidden = false; box.classList.toggle("high", pct >= 85); box.querySelector(".v").style.strokeDasharray = `${pct} 100`; $("ctxTip").textContent = t; box.setAttribute("aria-label", t);
 }
 function renderThread() {
   const th = $("thread"); th.innerHTML = "";
-  const c = current();
+  const c = current(); ring();
   if (!c || !c.turns.length) { th.append(hero()); $("jump").hidden = true; return; }
   c.turns.forEach((t, i) => {
-    const u = userTurn(t.u), b = botTurn(t.a, t.meta, i === c.turns.length - 1);
+    const u = userTurn(t.u), b = botTurn(t, i === c.turns.length - 1);
     u.classList.remove("rise"); b.classList.remove("rise");
     th.append(u, b);
   });
@@ -250,7 +282,7 @@ async function send(raw) {
   const bot = turnEl("bot"); const body = el("div", "body"); const meta = el("div", "meta");
   const think = el("div", "think", "<span>thinking</span>");
   body.append(think); bot.m.append(body, meta); th.append(bot.t); bot.t.classList.add("live");
-  ui.stick = true; toBottom(); setBusy(true); renderChats();
+  ui.stick = true; toBottom(); setBusy(true); renderChats(); ring(text);
 
   const caret = el("span", "caret");
   let acc = "", stats = null, errMsg = "", stopped = false, started = false;
@@ -282,9 +314,9 @@ async function send(raw) {
     const m = { ...(stats || { stopped: true }) };
     if (body._st && body._st.secs !== undefined) m.think = Math.round(body._st.secs * 10) / 10;
     chat.turns.push({ u: text, a: acc, meta: m }); chat.updated = Date.now();
-    fillMeta(meta, acc, m, true, bot.t); bot.t.classList.add("last");
-    if (stats?.ms) $("speed").textContent = `${Math.round(stats.tokens * 1000 / stats.ms)} tok/s`;
+    fillMeta(meta, chat.turns[chat.turns.length - 1], true, bot.t); bot.t.classList.add("last");
   }
+  ring();
   store.save(); pushChat(chat); setBusy(false); renderChats(); toBottom(); if (!mobile.matches) $("input").focus();
 }
 function regenerate() {
@@ -337,7 +369,7 @@ async function loadModels() {
 }
 /* ───────── account: sign in, sync ───────── */
 const toDoc = (c) => ({ id: c.id, title: c.title, model: MODEL, created: c.created || c.updated, updated: c.updated,
-  turns: c.turns.map((t) => ({ u: t.u, a: t.a, meta: { tokens: t.meta?.tokens, ms: t.meta?.ms, think: t.meta?.think } })) });
+  turns: c.turns.map((t) => ({ u: t.u, a: t.a, meta: { tokens: t.meta?.tokens, ms: t.meta?.ms, think: t.meta?.think, fb: t.meta?.fb, edited: t.meta?.edited, stopped: t.meta?.stopped } })) });
 function pushChat(c) {
   if (!ui.user || !c || !c.turns.length) return;
   api.putChat(toDoc(c)).catch((e) => { if (e.status === 409 || e.status === 413) toast(e.message); });
@@ -362,9 +394,9 @@ async function syncFromServer() {
 }
 /* Terms: every guest agrees once per browser before chatting. Signed-in people do not see it. */
 const TERMS_KEY = "major_terms_v1";
-function terms() {
+function terms(force) {
   let ok = false; try { ok = !!localStorage.getItem(TERMS_KEY); } catch { /* storage blocked: ask each visit */ }
-  const show = !ui.user && !ok && !ui.agreed;
+  const show = force === true || !ui.user && !ok && !ui.agreed;
   $("terms").hidden = $("termsBack").hidden = !show; $("app").inert = show;
   if (show) setTimeout(() => $("terms").focus({ preventScroll: true }), 30);
 }
@@ -373,15 +405,32 @@ $("termsGo").addEventListener("click", () => { ui.agreed = true; try { localStor
 /* Site style: only for the accounts that have the new look (js/theme.js) */
 function look(set) {
   const t = window.majorTheme ? window.majorTheme(set) : { allowed: false };
-  $("lookField").hidden = !t.allowed;
+  $("lookField").hidden = $("showTerms").hidden = !t.allowed;
   for (const b of document.querySelectorAll("[data-look]")) b.setAttribute("aria-checked", String(b.dataset.look === (t.look === "classic" ? "classic" : "new")));
 }
 for (const b of document.querySelectorAll("[data-look]")) b.addEventListener("click", () => look(b.dataset.look));
 
+$("showTerms").addEventListener("click", () => { sheet(false); setTimeout(() => terms(true), 150); });
+
+/* Profile: the avatar shows in Settings, the sidebar and the collapsed bar, and is saved on the account */
+function renderAvatar() {
+  const b = $("acct"), me = $("railMe"); $("profileField").hidden = !ui.user;
+  b.innerHTML = "<span></span>"; b.firstChild.textContent = ui.user || "Sign in";
+  if (ui.user) b.prepend(avatar(ui.user, ui.avatar)); else b.insertAdjacentHTML("beforeend", icons.user);
+  me.replaceChildren(); if (ui.user) me.append(avatar(ui.user, ui.avatar)); else me.innerHTML = icons.user;
+  me.dataset.tip = ui.user || "Sign in"; me.setAttribute("aria-label", ui.user ? `Profile: ${ui.user}` : "Sign in");
+  $("profAv").replaceChildren(avatar(ui.user, ui.avatar)); $("profName").textContent = ui.user; $("profReset").hidden = !isCustom(ui.avatar);
+}
+let avT = 0;
+function setAvatar(v) {                                                 // shows at once; saved when the shuffling stops
+  ui.avatar = v; renderAvatar(); clearTimeout(avT); avT = setTimeout(() => api.setAvatar(ui.avatar).catch(() => toast("Could not save your avatar.")), 500);
+}
+$("profEdit").addEventListener("click", () => { setAvatar(shuffle(ui.avatar)); const a = $("profAv").firstChild; if (a.animate) a.animate([{ transform: "scale(.7) rotate(-18deg)" }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(.34,1.56,.64,1)" }); });
+$("profReset").addEventListener("click", () => setAvatar(""));
+
 function renderAcct() {
-  look(); terms();
+  look(); terms(); renderAvatar();
   const b = $("acct");
-  b.innerHTML = `<span></span>${icons.user || ""}`; b.firstChild.textContent = ui.user || "Sign in";
   b.title = ui.user ? "Signed in. Click to sign out." : "Sign in to save your chats";
   $("dataHint").textContent = ui.user ? "Your chats are saved to your account." : "Chats are stored in this browser. Sign in to save them to an account.";
 }
@@ -405,14 +454,15 @@ $("auth").addEventListener("submit", async (e) => {
   const go = $("authGo"); go.disabled = true; $("authErr").textContent = "";
   try {
     const name = await (authMode === "up" ? api.signup : api.login)($("authUser").value.trim(), $("authPass").value);
-    ui.user = name; $("authPass").value = ""; authShow(false); renderAcct(); toast(`Signed in as ${name}`); await syncFromServer(); await loadModels();
+    ui.user = name; ui.avatar = ""; try { ui.avatar = (await api.me()).avatar || ""; } catch { /* the letter is fine */ }
+    $("authPass").value = ""; authShow(false); renderAcct(); toast(`Signed in as ${name}`); await syncFromServer(); await loadModels();
   } catch (err) { $("authErr").textContent = err.message || "Something went wrong."; }
   go.disabled = false;
 });
 $("acct").addEventListener("click", async () => {
   if (!ui.user) return authShow(true, "in");
   if (!(await ask("Sign out?", `You will be signed out of ${ui.user}. Your chats stay saved on your account.`, "Sign out"))) return;
-  await api.logout(); ui.user = ""; store.clearAll(); ui.chat = null; renderAcct(); renderChats(); renderThread(); await loadModels();
+  await api.logout(); ui.user = ui.avatar = ""; sheet(false); store.clearAll(); ui.chat = null; renderAcct(); renderChats(); renderThread(); await loadModels();
 });
 
 /* ───────── status, shortcuts, boot ───────── */
@@ -434,23 +484,33 @@ document.addEventListener("keydown", (e) => {
 $("newChat").addEventListener("click", newChat);
 $("sideClose").addEventListener("click", () => setSide(false));
 $("sideOpen").addEventListener("click", () => setSide(true));
+/* the collapsed sidebar is a bar of icons */
+$("find").addEventListener("input", (e) => { ui.q = e.target.value; renderChats(); });
+$("railOpen").addEventListener("click", () => setSide(true));
+$("railChats").addEventListener("click", () => setSide(true));
+$("railNew").addEventListener("click", newChat);
+$("railFind").addEventListener("click", () => { setSide(true); if ($("find").hidden) toast("No chats to search yet."); else setTimeout(() => $("find").focus(), 60); });
+$("railModels").addEventListener("click", (e) => { e.stopPropagation(); toggleMenu(); });
+$("railSet").addEventListener("click", () => sheet(true));
+$("railMe").addEventListener("click", () => (ui.user ? sheet(true) : authShow(true, "in")));
 $("scrim").addEventListener("click", () => setSide(false));
 
 (async function boot() {
   $("sideClose").innerHTML = icons.sideClose; $("sideOpen").innerHTML = icons.sideOpen;
   $("openSettings").innerHTML = "<span>Settings</span>" + icons.settings; $("sheetClose").innerHTML = icons.x; $("jump").innerHTML = icons.down;
-  $("send").innerHTML = icons.send; $("authClose").innerHTML = icons.x;
+  $("send").innerHTML = icons.send; $("authClose").innerHTML = icons.x; $("profReset").innerHTML = icons.x; $("profEdit").innerHTML = icons.edit;
+  for (const [id, i] of [["railNew", "compose"], ["railFind", "search"], ["railModels", "grid"], ["railChats", "clock"], ["railPaper", "cap"], ["railSet", "gear"], ["railMe", "user"]]) $(id).innerHTML = icons[i];
   setSide(mobile.matches ? false : S.side !== false);
   renderChats();                                      // the shell paints immediately; the hero waits for the logo
   try {
     [LOGO, MARK] = await Promise.all([fetch("assets/logo/wordmark-major.svg").then((r) => r.text()), fetch("assets/logo/mark-parts.svg").then((r) => r.text())]);
-    $("brand").innerHTML = LOGO;
+    $("brand").innerHTML = LOGO; $("railOpen").innerHTML = MARK + icons.sideOpen;
   } catch { /* the page still works without the logo */ }
   renderThread();
   try {
     await api.init();
     await loadModels();
-    if (api.token()) { try { ui.user = await api.me(); } catch { ui.user = ""; } }
+    if (api.token()) { try { const m = await api.me(); ui.user = m.user; ui.avatar = m.avatar || ""; } catch { ui.user = ""; } }
     renderAcct(); renderChats(); syncFromServer();
   } catch { toast("Could not reach the model server."); renderAcct(); }
   ping(); setInterval(ping, 15000);

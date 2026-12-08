@@ -28,7 +28,9 @@ async function call(method, path, body) {
 export async function signup(username, password) { const r = await call("POST", "api/auth/signup", { username, password }); setSession(r.token, r.user); return r.user; }
 export async function login(username, password) { const r = await call("POST", "api/auth/login", { username, password }); setSession(r.token, r.user); return r.user; }
 export async function logout() { try { await call("POST", "api/auth/logout"); } catch { /* already gone */ } setSession("", ""); }
-export async function me() { try { return (await call("GET", "api/me")).user; } catch (e) { if (e.status === 401) setSession("", ""); throw e; } }
+export const setAvatar = (avatar) => call("PUT", "api/me", { avatar });
+export const context = (model, history) => call("POST", "api/context", { model, history });
+export async function me() { try { return await call("GET", "api/me"); } catch (e) { if (e.status === 401) setSession("", ""); throw e; } }
 export const listChats = async () => (await call("GET", "api/chats")).chats;
 export const putChat = (doc) => call("PUT", "api/chats/" + doc.id, doc);
 export const deleteChat = (id) => call("DELETE", "api/chats/" + id);

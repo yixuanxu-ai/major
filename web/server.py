@@ -43,9 +43,11 @@ MODEL_INFO = {  # id -> (file, label, description). Public models.
     # experimental build, only for the accounts listed in RESTRICTED (it refuses a few ordinary requests: see EXPERIMENTS E16)
     "king-1-exp": ("king-1-exp.cact", "King 1 Exp", "Experimental: fixes shouted greetings and 'can you code?', but may refuse some ordinary requests. Invite only."),
     "major-1-think": ("major-1-think.cact", "Major 1 Think", "Writes a short plan before it answers."),
+    "major-1-exp": ("major-1-exp.cact", "Major 1 Exp", "New test build: more facts. May change at any time."),
+    "major-1-think-exp": ("major-1-think-exp.cact", "Major 1 Think Exp", "New test build: more facts, with a plan. May change at any time."),
     "king-1-preview": ("king-1-preview.cact", "King 1 Preview", "Remembers much longer conversations. Preview, server only."),
 }
-PLANNED = {"major-1-think"}                      # models that write "Thinking: ... Answer: ..."; earlier plans are kept out of their context (recall)
+PLANNED = {"major-1-think", "major-1-think-exp"}                      # models that write "Thinking: ... Answer: ..."; earlier plans are kept out of their context (recall)
 _PLAN = re.compile(r"^\s*Thinking:.*?\bAnswer:\s*(.*)$", re.S)
 
 
@@ -63,7 +65,7 @@ def strip_plan(text: str) -> str:
     return m.group(1).strip() if m else text
 
 
-RESTRICTED = {"king-1-exp": {"yixuan"}}                                       # model id -> usernames (lowercase) allowed to see and use it
+RESTRICTED = {"king-1-exp": {"yixuan"}, "major-1-exp": {"yixuan"}, "major-1-think-exp": {"yixuan"}}                                       # model id -> usernames (lowercase) allowed to see and use it
 ACCOUNT_ONLY = {"major-1-think"}                                              # any signed-in account; guests see it greyed out and cannot use it
 ALIASES = {"major-1-king-preview": "king-1-preview"}                        # the preview's first name
 LEGACY_IDS = {"major-v1", "major-v2", "major-v3", "major-v4", "major"}      # older ids (saved chats, old clients) all mean major-1
@@ -109,6 +111,7 @@ class Engine:
     def __init__(self, model: str, temp: float, max_new: int):
         self.sig = (model, temp, max_new)
         self.turns = 0                          # exchanges loaded into the context so far
+        self.hist = []                          # their text: an edited reply must not be answered from the old context
         self.proc: asyncio.subprocess.Process | None = None
         self.last_used = time.time()
 
@@ -128,6 +131,7 @@ class Engine:
             buf += dec.decode(chunk)
 
     async def feed(self, user: str, assistant: str):
+        self.hist.append((one_line(user), one_line(assistant, 2000)))
         if self.sig[0] in PLANNED:
             assistant = strip_plan(assistant)              # history holds the answers only, as in training
         self.proc.stdin.write(f"/feed {one_line(user)}\t{one_line(assistant, 2000)}\n".encode())
@@ -151,6 +155,7 @@ class Engine:
                 full = buf[:m.start()]
                 yield full[sent:], (int(m.group(1)), int(m.group(2)))
                 self.turns += 1
+                self.hist.append((one_line(text), one_line(full, 2000)))
                 self.last_used = time.time()
                 return
             cut = buf.rfind("\n")                # hold back a possible footer start
@@ -307,8 +312,14 @@ async def auth_logout(request: Request):
 
 @app.get("/api/me")
 async def me(request: Request):
-    _, name = _need_user(request)
-    return {"user": name}
+    uid, name = _need_user(request)
+    return {"user": name, "avatar": accounts.get_avatar(uid)}
+
+
+@app.put("/api/me")
+async def me_put(request: Request):
+    uid, name = _need_user(request)
+    return {"user": name, "avatar": _auth(accounts.set_avatar, uid, (await request.json()).get("avatar"))}
 
 
 @app.get("/api/chats")
@@ -371,7 +382,8 @@ async def generate(chat_id, model, message, history, temp, max_new):
             try:
                 sig = (model, temp, max_new)
                 e = ENGINES.get(chat_id)
-                if not (e and model not in PLANNED and e.sig == sig and e.turns == len(history) and e.proc and e.proc.returncode is None):
+                if not (e and model not in PLANNED and e.sig == sig and e.turns == len(history) and e.proc and e.proc.returncode is None
+                        and e.hist == [(one_line(u), one_line(a, 2000)) for u, a in history]):
                     await drop(chat_id)
                     while len(ENGINES) >= MAX_ENGINES:
                         await drop(min(ENGINES, key=lambda k: ENGINES[k].last_used))
@@ -408,6 +420,40 @@ async def generate(chat_id, model, message, history, temp, max_new):
     finally:
         if not released:
             WAITING -= 1
+
+
+_TOK = None
+
+
+def count_context(model: str, history) -> int:
+    """Tokens the model has in front of it for this conversation, in its own tokenizer (earlier plans are not kept)."""
+    global _TOK
+    text = "".join(f"<|im_start|>user\n{u}<|im_end|>\n<|im_start|>assistant\n{strip_plan(a) if model in PLANNED else a}<|im_end|>\n" for u, a in history)
+    if _TOK is None:
+        try:
+            import sentencepiece
+            _TOK = sentencepiece.SentencePieceProcessor(model_file=os.path.join(ROOT, "assets", "needle2", "tokenizer", "tokenizer.model"))
+        except Exception:                        # noqa: BLE001   (tokenizer not installed: a close guess)
+            _TOK = False
+    return len(_TOK.encode(text)) if _TOK else len(text) // 4
+
+
+def window(model: str) -> int:
+    with open(MODELS[model], "rb") as f:         # the 4th word of the .cact header
+        return int.from_bytes(f.read(16)[12:16], "little") or 512
+
+
+@app.post("/api/context")
+async def context(request: Request):
+    """How full the model's memory is: {model, history: [[user, reply], ...]} -> {used, max}."""
+    try:
+        b = await request.json()
+    except Exception:                            # noqa: BLE001
+        raise HTTPException(400, "bad json")
+    model = resolve_model(b.get("model"))
+    if model not in MODELS or not can_use(model, request):
+        raise HTTPException(404, "unknown model")
+    return {"used": count_context(model, _clean_history(b.get("history"))), "max": window(model)}
 
 
 @app.post("/api/chat")

@@ -59,3 +59,14 @@ def test_chats_are_private_and_capped(acc):
     assert e.value.status == 413
     acc.delete_chat(ua, "chat_00001")
     assert acc.list_chats(ua) == []
+
+
+def test_avatar(acc):
+    uid = acc.user_for(acc.signup("pic_user", "a long password")["token"])[0]
+    assert acc.get_avatar(uid) == ""
+    assert acc.set_avatar(uid, "12:3") == "12:3" and acc.get_avatar(uid) == "12:3"
+    for bad in ("<b>", "1:2:3", "999:1", None, 5, "1:2\n"):
+        with pytest.raises(acc.AuthError):
+            acc.set_avatar(uid, bad)
+    acc.set_avatar(uid, "")
+    assert acc.get_avatar(uid) == ""
