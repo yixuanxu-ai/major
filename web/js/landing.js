@@ -94,7 +94,7 @@ for (const b of $$(".mag")) {
 /* ───────── the hero field: squares whose brightness is quantised to 2 bits, driven by drift and the pointer ───────── */
 {
   const cv = $("#field"), hero = $("#hero"), ctx = cv.getContext("2d");
-  const CELL = 22, LEVELS = 4;
+  const CELL = 22, LEVELS = 4, round = root.classList.contains("soft");
   let W = 0, H = 0, cols = 0, rows = 0, heat = new Float32Array(0), dpr = 1, running = true;
   let px = -999, py = -999;
   const size = () => {
@@ -131,7 +131,7 @@ for (const b of $$(".mag")) {
       if (q <= 0) continue;
       const s = 2 + q * 2.4, a = [0, 0.1, 0.22, 0.95][q];
       ctx.fillStyle = `rgba(255,255,255,${a})`;
-      ctx.fillRect(cx - s / 2, cy - s / 2, s, s);
+      if (round) { ctx.beginPath(); ctx.arc(cx, cy, s / 2, 0, 7); ctx.fill(); } else ctx.fillRect(cx - s / 2, cy - s / 2, s, s);
     }
     if (ring && ring.t > 1.4) ring = null;
   };

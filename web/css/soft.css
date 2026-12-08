@@ -1,0 +1,113 @@
+/* The rounded, shadcn-style look. Everything is under html.soft (js/theme.js), so the standard site is untouched. */
+html.soft{--bg:#0a0a0a;--s1:#171717;--s2:#1c1c1c;--s3:#262626;--line:#232323;--line2:#303030;--ink:#fafafa;--ink2:#d4d4d4;--mute:#a1a1a1;--faint:#7c7c7c;--accent:#fafafa;--bad:#f87171;
+  --r:10px;--r-sm:8px;--r-lg:14px;--r-xl:18px;--ring:0 0 0 3px rgba(255,255,255,.14);--shadow:0 1px 2px rgba(0,0,0,.35);color-scheme:dark}
+html.soft .mono{font-family:var(--sans);font-feature-settings:normal;letter-spacing:0}
+html.soft pre.mono,html.soft pre,html.soft code{font-family:var(--mono)}
+html.soft :is(button,a,textarea,input):focus-visible{outline:none;box-shadow:var(--ring)}
+html.soft #input:focus-visible{box-shadow:none}      /* the whole message bar shows the focus */
+
+/* ───── chat: the conversation is a rounded panel set into the sidebar's background ───── */
+html.soft .app{background:var(--s1)}
+html.soft .side{background:transparent}
+html.soft .side-in{padding:16px 12px 12px}
+html.soft .main{margin:8px 8px 8px 0;height:calc(100% - 16px);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);transition:margin .42s var(--ease)}
+html.soft[data-side="closed"] .main{margin-left:8px;border-color:var(--line)}
+html.soft .icon-btn,html.soft .act{border-radius:var(--r-sm)}
+html.soft .new{height:38px;border:0;border-radius:var(--r-sm);background:var(--ink);color:#171717;box-shadow:var(--shadow)}
+html.soft .new:hover{background:#e2e2e2;color:#171717}
+html.soft .new kbd,html.soft .new:hover kbd{color:#737373;background:rgba(0,0,0,.07);border-radius:5px;padding:1px 6px;font-size:11px}
+html.soft .list-head,html.soft .grp{font:500 12px/1.4 var(--sans);letter-spacing:0;text-transform:none;color:var(--faint)}
+html.soft .list-head{margin:22px 8px 6px}html.soft .grp{margin:12px 8px 4px}
+html.soft .chat{height:36px;border-radius:var(--r-sm);padding-left:10px}
+html.soft .chat:hover{background:var(--s3)}html.soft .chat.on{background:var(--s3);font-weight:500}
+html.soft .chat .x{border-radius:6px}html.soft .chat .x:hover{background:rgba(248,113,113,.14)}
+html.soft .side-foot{gap:2px;border-top-color:var(--line2)}
+html.soft .set-row{height:38px;border-radius:var(--r-sm);padding:0 10px}
+html.soft .set-row:hover svg{transform:none}
+html.soft .status i{border-radius:50%}
+html.soft .model-btn{height:36px;border-radius:var(--r-sm);border-color:transparent;font:500 14px var(--sans);padding:0 10px}
+html.soft .model-btn:hover,html.soft .model-btn[aria-expanded="true"]{background:var(--s3);border-color:transparent}
+html.soft .model-btn .k{display:none}
+html.soft .top-r{font-size:12px}
+html.soft .menu{border-radius:var(--r);background:var(--s1);padding:5px;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+html.soft .opt{border-radius:7px}html.soft .opt .s{font:12px var(--sans)}
+html.soft .opt .tick{width:8px;height:8px;border-radius:50%}
+html.soft .turn{padding:12px 0}html.soft .turn+.turn{border-top:0}
+html.soft .turn.usr{grid-template-columns:minmax(0,1fr)}html.soft .turn.usr .who{display:none}html.soft .turn.usr .msg{display:flex;justify-content:flex-end}
+html.soft .u-box{max-width:82%;background:var(--s3);border:0;border-radius:var(--r-xl);padding:9px 16px}
+html.soft .turn.bot .who:empty:before{border-radius:50%}
+html.soft .caret{width:9px;height:9px;border-radius:50%;vertical-align:.02em}
+html.soft .body code{border-radius:6px}
+html.soft .meta,html.soft .queued,html.soft .think span{font-family:var(--sans);font-size:12px;letter-spacing:0}
+html.soft .reason{border-left:0;padding:0;margin-bottom:10px}
+html.soft .reason .rl{width:auto;display:inline-flex;padding:4px 10px;margin-left:-10px;border-radius:var(--r-sm)}
+html.soft .reason .rl:hover{background:var(--s1)}
+html.soft .reason .rt{font:13.5px/1.65 var(--sans);background:var(--s1);border-radius:var(--r);padding:0 14px}
+html.soft .reason.open .rt{padding:12px 14px;margin-top:6px}
+html.soft .dock{background:linear-gradient(to top,var(--bg) 52%,rgba(10,10,10,0));border-radius:0 0 var(--r-lg) var(--r-lg)}
+html.soft .box{border-radius:24px;background:var(--s1);padding:6px 6px 6px 20px;box-shadow:var(--shadow)}
+html.soft .box:focus-within{border-color:#525252;background:var(--s1);box-shadow:var(--ring)}
+html.soft .prompt{display:none}html.soft .send{border-radius:50%;background:var(--ink)}
+html.soft .fine{font-size:12px;letter-spacing:0}
+html.soft .hero.simple .greet{font-size:clamp(24px,4vw,30px)}
+html.soft .chip{border-radius:999px;background:var(--bg);padding:9px 16px}html.soft .chip:hover{background:var(--s3);border-color:var(--line2)}
+html.soft .ghost{border-radius:var(--r-sm);font-weight:500;box-shadow:var(--shadow)}
+html.soft button.ghost:hover{background:var(--s3);color:var(--ink);border-color:var(--line2)}
+html.soft button.ghost.danger{color:var(--bad)}html.soft button.ghost.danger:hover{background:rgba(248,113,113,.14);color:var(--bad);border-color:transparent}
+
+/* sheet, dialogs, toast */
+html.soft .sheet-back,html.soft .auth-back{background:rgba(0,0,0,.6);backdrop-filter:blur(4px)}
+html.soft .sheet{top:8px;right:8px;bottom:8px;background:var(--bg);border:1px solid var(--line2);border-radius:var(--r-lg)}
+html.soft .sheet:not(.open){transform:translateX(110%)}
+html.soft .sheet-f{font-size:12px;letter-spacing:0}
+html.soft input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px}
+html.soft input[type=range]::-webkit-slider-thumb{width:16px;height:16px;margin-top:-5px;border-radius:50%;border:2px solid #0a0a0a;box-shadow:0 0 0 1px #fff}
+html.soft input[type=range]::-moz-range-track,html.soft input[type=range]::-moz-range-progress{height:6px;border-radius:99px}html.soft input[type=range]::-moz-range-thumb{border-radius:50%}
+html.soft .auth{background:var(--bg);border-radius:var(--r-lg);padding:24px;box-shadow:0 16px 48px rgba(0,0,0,.5)}
+html.soft .auth label{font:500 14px var(--sans);letter-spacing:0;text-transform:none;color:var(--ink)}
+html.soft .auth input{border-radius:var(--r-sm);background:rgba(255,255,255,.04);padding:9px 12px}html.soft .auth input:focus{border-color:#525252;box-shadow:var(--ring)}
+html.soft .auth-go,html.soft .cf-btns .ghost,html.soft .cf-btns .auth-go{border-radius:var(--r-sm);font-weight:500;font-size:14px;padding:9px 16px;height:auto}
+html.soft .auth-go.danger{background:#dc2626;color:#fff}html.soft .auth-go.danger:hover{background:#b91c1c;color:#fff}
+html.soft .promo{background:var(--bg);border-radius:var(--r-xl);padding:8px;box-shadow:0 16px 48px rgba(0,0,0,.5)}
+html.soft .promo-r{border:0;border-radius:12px;overflow:hidden}html.soft .promo-go{height:38px;border-radius:var(--r-sm);font-weight:500;font-size:14px;padding:0 18px}html.soft .promo-x{border-radius:50%}
+html.soft .toast{border-radius:var(--r);background:var(--s1);color:var(--ink);border:1px solid var(--line2);font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+@media(max-width:860px){html.soft .main{margin:0;height:100%;border:0;border-radius:0}html.soft[data-side="closed"] .main{margin-left:0}html.soft .side{background:var(--s1);border-radius:0 var(--r-lg) var(--r-lg) 0}}
+
+/* ───── landing, API and paper pages ───── */
+html.soft body{background:var(--bg)}
+html.soft .nav{background:rgba(10,10,10,.8)}html.soft .nav .bar{border-radius:99px}
+html.soft .links{gap:4px}html.soft .links a:not(.btn){padding:7px 12px;border-radius:var(--r-sm);font-weight:500;transition:background .15s,color .15s}
+html.soft .links a:not(.btn)::after{display:none}html.soft .links a:not(.btn):hover{background:var(--s3)}html.soft .links .btn{margin-left:10px}
+html.soft a.btn,html.soft a.btn:hover{height:38px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--ink);color:#171717!important;box-shadow:var(--shadow);transition:background .15s,transform .25s var(--ease)}
+html.soft a.btn:hover{background:#dcdcdc}
+html.soft a.btn.ghost,html.soft a.btn.ghost:hover{background:var(--bg);color:var(--ink)!important;border-color:var(--line2)}html.soft a.btn.ghost:hover{background:var(--s3)}
+html.soft .hero:not(.simple){border-bottom:0}
+html.soft .hero .cta a.btn{height:42px;padding:0 20px}
+html.soft #field{-webkit-mask-image:linear-gradient(to bottom,#000 45%,transparent);mask-image:linear-gradient(to bottom,#000 45%,transparent)}
+html.soft section{border-bottom:0;padding:72px 0}
+html.soft .eyebrow{display:table;font:500 12.5px var(--sans);letter-spacing:0;text-transform:none;color:var(--ink2);background:var(--s1);border:1px solid var(--line2);border-radius:999px;padding:4px 12px}
+html.soft .specs:not(.x){gap:14px;border-bottom:0;padding-top:8px;padding-bottom:8px}
+html.soft .wrap.specs .spec{background:var(--s1);border:1px solid var(--line);border-radius:var(--r-lg);padding:22px 24px;box-shadow:var(--shadow)}
+html.soft .wrap.specs .spec b{font:600 28px/1.1 var(--sans);letter-spacing:-.02em}html.soft .wrap.specs .spec span{font:13.5px var(--sans);letter-spacing:0;text-transform:none;color:var(--mute);margin-top:8px}
+html.soft .grid{gap:14px;margin:44px 0 0}
+html.soft .grid .card{background:var(--s1);border:1px solid var(--line)!important;border-radius:var(--r-lg);padding:24px!important;box-shadow:var(--shadow);transition:background .2s,border-color .2s}
+html.soft .grid .card::before,html.soft .grid .card::after{display:none}
+html.soft .grid .card:hover{background:var(--s2);border-color:var(--line2)!important}html.soft .card:hover h3{color:var(--ink)}html.soft .card:hover p{color:var(--mute)}
+html.soft .grid .card .n,html.soft .grid .card:hover .n{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:var(--r-sm);background:var(--s3);color:var(--ink2);font:500 12.5px var(--sans)}
+html.soft .honest{gap:14px;margin-top:40px}html.soft .honest>div{background:var(--s1);border:1px solid var(--line);border-radius:var(--r-lg);padding:22px 24px 10px}
+html.soft .honest h4,html.soft .term-side h4{font:600 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--ink)}
+html.soft .honest li{padding:12px 0}
+html.soft .say{border-radius:var(--r-lg);font-family:var(--sans);font-size:15px;max-width:none;margin-top:14px}
+html.soft .say-h,html.soft .term-h{font:500 12.5px var(--sans);letter-spacing:0;text-transform:none;color:var(--mute)}
+html.soft .term-box{border-radius:var(--r-lg)}html.soft .copy{font:500 12.5px var(--sans);letter-spacing:0;text-transform:none;border-radius:7px}html.soft .copy:hover{background:var(--s3);color:var(--ink);border-color:var(--line2)}
+html.soft code{border-radius:6px}
+html.soft footer:not(.dock):not(.side-foot){font:13px var(--sans);color:var(--faint)}
+html.soft .paper h2{border-top:0;padding-top:0}
+html.soft .paper table{border-collapse:separate;border-spacing:0;border:1px solid var(--line2);border-radius:var(--r);overflow:hidden}
+html.soft .paper th{font:500 13px var(--sans);letter-spacing:0;text-transform:none;background:var(--s1)}html.soft .paper tr:last-child td{border-bottom:0}
+html.soft .paper pre{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;overflow-x:auto;margin:0 0 18px}html.soft .paper pre code{background:none;border:0;padding:0}
+html.soft .paper img{border-radius:var(--r-lg)}
+@media(max-width:860px){html.soft .wrap.specs{grid-template-columns:1fr 1fr;gap:10px}html.soft .grid .card{border-bottom:1px solid var(--line)!important}}
+
+html.soft .seg{border:0;border-radius:var(--r);background:var(--s3);padding:4px;gap:4px}html.soft .seg button{height:32px;border-radius:7px}
+html.soft .seg button[aria-checked="true"]{background:var(--bg);color:var(--ink);box-shadow:var(--shadow)}

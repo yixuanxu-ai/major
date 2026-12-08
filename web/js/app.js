@@ -360,7 +360,26 @@ async function syncFromServer() {
     store.save(); renderChats(); if (ui.chat && !current()) { ui.chat = null; renderThread(); }
   } catch (e) { if (e.status !== 401) toast("Could not sync your chats."); } finally { ui.syncing = false; }
 }
+/* Terms: every guest agrees once per browser before chatting. Signed-in people do not see it. */
+const TERMS_KEY = "major_terms_v1";
+function terms() {
+  let ok = false; try { ok = !!localStorage.getItem(TERMS_KEY); } catch { /* storage blocked: ask each visit */ }
+  const show = !ui.user && !ok && !ui.agreed;
+  $("terms").hidden = $("termsBack").hidden = !show; $("app").inert = show;
+  if (show) setTimeout(() => $("terms").focus({ preventScroll: true }), 30);
+}
+$("termsGo").addEventListener("click", () => { ui.agreed = true; try { localStorage.setItem(TERMS_KEY, "1"); } catch { /* remembered for this visit only */ } terms(); if (!mobile.matches) input.focus(); });
+
+/* Site style: only for the accounts that have the new look (js/theme.js) */
+function look(set) {
+  const t = window.majorTheme ? window.majorTheme(set) : { allowed: false };
+  $("lookField").hidden = !t.allowed;
+  for (const b of document.querySelectorAll("[data-look]")) b.setAttribute("aria-checked", String(b.dataset.look === (t.look === "classic" ? "classic" : "new")));
+}
+for (const b of document.querySelectorAll("[data-look]")) b.addEventListener("click", () => look(b.dataset.look));
+
 function renderAcct() {
+  look(); terms();
   const b = $("acct");
   b.innerHTML = `<span></span>${icons.user || ""}`; b.firstChild.textContent = ui.user || "Sign in";
   b.title = ui.user ? "Signed in. Click to sign out." : "Sign in to save your chats";

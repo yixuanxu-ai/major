@@ -329,3 +329,20 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.35)}
 /* a model that needs an account, as guests see it */
 .opt.locked .n{color:var(--mute)}.opt.locked .d{color:var(--faint);grid-column:1/-1}.opt.locked .s{color:var(--mute)}
 .opt.locked:hover,.opt.locked:focus-visible{background:var(--s2,var(--s3))}
+
+/* terms, for guests: the promo layout with a slow dawn-over-water gradient on the right. It closes only with "I agree". */
+.terms:focus{outline:none}.terms .promo-l{gap:12px}
+.terms ol{list-style:none;padding:0;margin:4px 0 10px;display:flex;flex-direction:column;gap:14px}
+.terms li b{display:block;font-size:14.5px;font-weight:600;color:#fff;margin-bottom:2px}.terms li{font-size:13.5px;line-height:1.55;color:var(--mute)}
+.terms .promo-r{overflow:hidden;background:#0b1f3a}
+.terms .glow{position:absolute;inset:-35%;background:
+  radial-gradient(38% 30% at 62% 34%,#ffe3b3 0,rgba(255,227,179,0) 100%),radial-gradient(52% 36% at 48% 42%,#f59a5c 0,rgba(245,154,92,0) 100%),
+  radial-gradient(60% 40% at 28% 58%,#d4577b 0,rgba(212,87,123,0) 100%),radial-gradient(62% 46% at 74% 74%,#1d8a93 0,rgba(29,138,147,0) 100%),linear-gradient(170deg,#274b8f,#0b1f3a 78%);
+  filter:blur(14px);animation:drift 22s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate3d(-5%,-3%,0) rotate(-5deg) scale(1)}to{transform:translate3d(6%,5%,0) rotate(7deg) scale(1.12)}}
+@media(max-width:680px){.terms{max-height:94dvh;overflow:auto}.terms .promo-r{display:block;order:-1;min-height:110px;border-left:0;border-bottom:1px solid var(--line2)}}
+
+/* a two-way switch */
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line2);border-radius:3px;overflow:hidden}
+.seg button{height:36px;font-size:13px;color:var(--mute);transition:background .15s,color .15s}.seg button:hover{color:#fff}
+.seg button[aria-checked="true"]{background:#fff;color:#000;font-weight:500}

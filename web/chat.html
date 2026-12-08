@@ -14,7 +14,9 @@
   <link rel="apple-touch-icon" href="assets/logo/png/apple-touch-icon.png">
   <link rel="preload" href="fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/JetBrainsMono.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="js/theme.js"></script>
   <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/soft.css">
 </head>
 <body>
 <div class="app" id="app">
@@ -84,6 +86,13 @@
     <input type="range" id="maxNew" min="16" max="320" step="8">
     <p class="hint">Maximum tokens per reply. Each token is about 0.02 s here and about 0.5 s on the real chip.</p>
   </div>
+  <div class="field" id="lookField" hidden>
+    <div class="field-h"><label id="lookLabel">Site style</label></div>
+    <div class="seg" role="radiogroup" aria-labelledby="lookLabel">
+      <button type="button" role="radio" data-look="new">New</button><button type="button" role="radio" data-look="classic">Classic</button>
+    </div>
+    <p class="hint">New is the rounded look. Classic is the site everyone else sees. It applies to every page in this browser.</p>
+  </div>
   <div class="field" id="newsField" hidden>
     <div class="field-h"><label>What's new</label></div>
     <div class="row-btns"><button class="ghost" id="showPromo" type="button">Show popup</button></div>
@@ -128,6 +137,21 @@
     <button class="promo-go" id="promoGo" type="button">Try it now</button>
   </div>
   <div class="promo-r"><img src="assets/promo-think.jpg" alt="" width="500" height="750"><button class="promo-x" id="promoX" type="button" aria-label="Close">&times;</button></div>
+</div>
+
+<div class="auth-back" id="termsBack" hidden></div>
+<div class="promo terms" id="terms" role="dialog" aria-modal="true" aria-labelledby="termsTitle" tabindex="-1" hidden>
+  <div class="promo-l">
+    <h2 id="termsTitle">Terms and conditions</h2>
+    <p>Before you chat with Major, please know:</p>
+    <ol>
+      <li><b>This is a demo.</b>It's an experiment. It can change, break or go offline at any time.</li>
+      <li><b>It's not built to be factual.</b>It makes things up and sounds sure about it. Check anything that matters.</li>
+      <li><b>It's really, really small.</b>It does not compete with larger models at all.</li>
+    </ol>
+    <button class="promo-go" id="termsGo" type="button">I agree</button>
+  </div>
+  <div class="promo-r" aria-hidden="true"><div class="glow"></div></div>
 </div>
 
 <div class="toast mono" id="toast" role="status" aria-live="polite"></div>
