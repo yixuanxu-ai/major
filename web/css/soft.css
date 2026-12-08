@@ -121,3 +121,5 @@ html.soft .rail>button,html.soft .rail>a{border-radius:50%}html.soft .rail-logo{
 html.soft .prof-av button{border-color:var(--bg)}
 
 html.soft .editor .auth-go,html.soft .editor .ghost{height:34px;padding:0 14px;font-size:13px}
+
+html.soft .u-edit{order:-1}html.soft .editing .editor{max-width:82%}html.soft .editing .row-btns{justify-content:flex-end;flex-direction:row-reverse;justify-content:flex-start}html.soft .editing .editor .hint{margin:0 auto 0 0}

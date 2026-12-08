@@ -349,7 +349,8 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.35)}
 
 /* ───── reply actions ───── */
 .acts.keep{opacity:1;transform:none}.act.set{color:#fff}.act.set svg path{fill:currentColor;fill-opacity:.28}
-.editor{display:flex;flex-direction:column;gap:10px}
+.turn.usr .msg{display:flex;align-items:center;gap:6px}.u-edit{flex:none;opacity:0}.turn.usr:hover .u-edit,.u-edit:focus-visible{opacity:1}@media(hover:none){.u-edit{opacity:.7}}
+.editor{display:flex;flex-direction:column;gap:10px;width:100%}.editor .row-btns{align-items:center}.editor .hint{margin:0 0 0 6px}
 .editor textarea{width:100%;resize:vertical;min-height:64px;background:var(--s1);border:1px solid var(--line2);border-radius:3px;color:var(--ink);font:inherit;padding:10px 12px;outline:none}.editor textarea:focus{border-color:#fff}
 .editor .auth-go,.editor .ghost{height:34px;padding:0 14px;font-size:13px}
 

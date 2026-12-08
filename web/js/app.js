@@ -185,7 +185,9 @@ function turnEl(role) {
   return { t, m };
 }
 function userTurn(text) {
-  const { t, m } = turnEl("user"); const b = el("div", "u-box"); b.textContent = text; m.append(b); return t;
+  const { t, m } = turnEl("user"), b = el("div", "u-box"), e = el("button", "act u-edit", icons.edit); b.textContent = text;
+  e.type = "button"; e.title = "Edit"; e.setAttribute("aria-label", "Edit message"); e.addEventListener("click", () => editMessage(t, text));
+  m.append(b, e); return t;
 }
 function botTurn(turn, isLast) {
   const { t, m } = turnEl("bot"), text = turn.a, meta = turn.meta;
@@ -207,31 +209,30 @@ function fillMeta(mt, turn, isLast, node) {
     try { await navigator.clipboard.writeText(text); } catch { const ta = el("textarea"); ta.value = text; document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
     copy.innerHTML = icons.check; copy.classList.add("done"); setTimeout(() => { copy.innerHTML = icons.copy; copy.classList.remove("done"); }, 1300);
   });
-  act("edit", "Edit", () => editReply(turn, isLast, node));
   const good = act("up", "Good", () => rate(1)), bad = act("downThumb", "Bad", () => rate(-1));
   const show = () => { for (const [b, v] of [[good, 1], [bad, -1]]) { b.classList.toggle("set", meta.fb === v); b.setAttribute("aria-pressed", String(meta.fb === v)); } acts.classList.toggle("keep", !!meta.fb); };
   const rate = (v) => { if (meta.fb === v) delete meta.fb; else meta.fb = v; show(); touched(); };
   show();
   if (isLast) act("redo", "Regenerate", regenerate);
   mt.append(acts);
-  const note = meta.edited ? "Edited" : meta.stopped ? "Stopped" : "";
-  if (note) { const s = el("span"); s.textContent = note; mt.append(s); }
+  if (meta.stopped) { const s = el("span"); s.textContent = "Stopped"; mt.append(s); }
 }
-/* Edit a reply in place. The plan above it is kept; the model sees the new text from then on. */
-function editReply(turn, isLast, node) {
+/* Edit one of your own messages: it is sent again, and everything after it is replaced by the new reply. */
+function editMessage(node, text) {
   if (ui.busy) return toast("Wait for the reply, or press Stop.");
-  const box = el("div", "editor"), ta = el("textarea"), row = el("div", "row-btns"), save = el("button", "auth-go", "Save"), no = el("button", "ghost", "Cancel");
-  ta.value = answerOf(turn.a); ta.maxLength = 1900; ta.setAttribute("aria-label", "Edit reply"); save.type = no.type = "button"; row.append(save, no); box.append(ta, row);
-  const size = () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 2, 340) + "px"; save.disabled = !ta.value.trim(); };
-  const back = () => { const n = botTurn(turn, isLast); n.classList.remove("rise"); node.replaceWith(n); };
+  const c = current(), i = [...$("thread").querySelectorAll(".turn.usr")].indexOf(node); if (!c || i < 0) return;
+  const box = el("div", "editor"), ta = el("textarea"), row = el("div", "row-btns"), go = el("button", "auth-go", "Send"), no = el("button", "ghost", "Cancel"), msg = node.querySelector(".msg"), old = [...msg.childNodes];
+  ta.value = text; ta.setAttribute("aria-label", "Edit message"); go.type = no.type = "button"; row.append(go, no); box.append(ta, row);
+  if (i < c.turns.length - 1) { const h = el("span", "hint", "The messages after this one will be replaced."); row.append(h); }
+  const size = () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 2, 340) + "px"; go.disabled = !ta.value.trim(); };
+  const back = () => { node.classList.remove("editing"); msg.replaceChildren(...old); };
   const done = () => {
-    const v = ta.value.trim(), sp = splitReply(turn.a); if (!v) return;
-    if (v !== answerOf(turn.a)) { turn.a = sp && sp.hasAnswer ? `Thinking:\n${sp.think}\nAnswer: ${v}` : v; turn.meta.edited = true; touched(); ring(); }
-    back();
+    const v = ta.value.trim(); if (!v) return; if (v === text) return back(); if (ui.busy) return toast("Wait for the reply, or press Stop.");
+    c.turns = c.turns.slice(0, i); renderThread(); send(v);
   };
-  save.addEventListener("click", done); no.addEventListener("click", back); ta.addEventListener("input", size);
-  ta.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); back(); } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); done(); } });
-  (node.querySelector(".ans") || node.querySelector(".body")).replaceChildren(box); node.querySelector(".meta").hidden = true; size(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+  go.addEventListener("click", done); no.addEventListener("click", back); ta.addEventListener("input", size);
+  ta.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); back(); } else if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); done(); } });
+  node.classList.add("editing"); msg.replaceChildren(box); size(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
 }
 /* Context ring: how full the model's memory is, counted by the server with the model's own tokenizer. Hidden until something is sent. */
 let ringN = 0;
@@ -369,7 +370,7 @@ async function loadModels() {
 }
 /* ───────── account: sign in, sync ───────── */
 const toDoc = (c) => ({ id: c.id, title: c.title, model: MODEL, created: c.created || c.updated, updated: c.updated,
-  turns: c.turns.map((t) => ({ u: t.u, a: t.a, meta: { tokens: t.meta?.tokens, ms: t.meta?.ms, think: t.meta?.think, fb: t.meta?.fb, edited: t.meta?.edited, stopped: t.meta?.stopped } })) });
+  turns: c.turns.map((t) => ({ u: t.u, a: t.a, meta: { tokens: t.meta?.tokens, ms: t.meta?.ms, think: t.meta?.think, fb: t.meta?.fb, stopped: t.meta?.stopped } })) });
 function pushChat(c) {
   if (!ui.user || !c || !c.turns.length) return;
   api.putChat(toDoc(c)).catch((e) => { if (e.status === 409 || e.status === 413) toast(e.message); });
