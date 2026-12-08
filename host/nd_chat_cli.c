@@ -4,7 +4,7 @@
  *   nd_chat model.cact --prompts p.txt --out r.jsonl
  *        one conversation per line; turns separated by "||"
  *   options: --temp F --top-p F --top-k N --rep F --rep-window N --max-new N
- *            --seed N --ids (print prompt ids)
+ *            --seed N --calc 0|1 --ids (print prompt ids)
  *   budgets (XIAO ESP32S3 Plus defaults with --board):
  *            --flash-budget B --psram-budget B --sram-budget B --stack B
  * Exit status 3 = budget overrun, 4 = stack overflow (guard page hit).
@@ -217,6 +217,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--rep")) { O.p.rep_penalty = (float)atof(v); i++; }
         else if (!strcmp(a, "--rep-window")) { O.p.rep_window = (uint32_t)atoi(v); i++; }
         else if (!strcmp(a, "--max-new")) { O.p.max_new = (uint32_t)atoi(v); i++; }
+        else if (!strcmp(a, "--calc")) { O.p.calc = (uint32_t)atoi(v); i++; }
         else if (!strcmp(a, "--seed")) { O.p.seed = (uint32_t)strtoul(v, NULL, 10); i++; }
         else if (!strcmp(a, "--flash-budget")) { O.flash = strtoull(v, NULL, 0); i++; }
         else if (!strcmp(a, "--psram-budget")) { O.psram = strtoull(v, NULL, 0); i++; }

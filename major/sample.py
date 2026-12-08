@@ -5,6 +5,7 @@ Given matching logits it picks the same tokens as the engine.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 import numpy as np
@@ -25,6 +26,7 @@ class SampleParams:
     rep_window: int = 64
     max_new: int = 96
     seed: int = 1234567
+    calc: bool = False           # the calculator: only for models trained with it
 
 
 def xorshift32(s: int) -> int:
@@ -34,11 +36,90 @@ def xorshift32(s: int) -> int:
     return s & 0xFFFFFFFF
 
 
+MATHS = re.compile(r"^(?:\u2581)?(?:x|[0-9+\-*/=.,]*[0-9+\-*/=][0-9+\-*/=.,]*)$")
+
+
+def maths_ids(tok: Tokenizer) -> frozenset:
+    """Digits and maths signs: they repeat in any sum, so they never get a repetition penalty (is_maths in nd_chat.c)."""
+    return frozenset(i for i in range(FIRST_TEXT_ID, tok.vocab_size) if MATHS.match(tok.sp.IdToPiece(i)))
+
+
+def _calc_num(s: str):
+    """The number at the end of s -> (what is before it, its value in hundredths), or None."""
+    b = len(s)
+    while b and s[b - 1] in "0123456789.":
+        b -= 1
+    if not re.fullmatch(r"[0-9]{1,9}(\.[0-9]{1,2})?", s[b:]):
+        return None
+    w, _, f = s[b:].partition(".")
+    v = int(w) * 100 + int((f + "00")[:2])
+    if b and s[b - 1] == "-" and (b == 1 or s[b - 2] in " \n"):
+        return s[:b - 1], -v
+    return s[:b], v
+
+
+def calc(text: str) -> str:
+    """The calculator (engine/include/nd_calc.h, same steps): text ending in "<number> <sign> <number> =" -> " result", otherwise ""."""
+    s = text[-64:]
+    n = _calc_num(s[:-1].rstrip(" ")) if s.endswith("=") else None
+    if not n:
+        return ""
+    s, b = n[0].rstrip(" "), n[1]
+    if not s or s[-1] not in "+-x*/":
+        return ""
+    op, n = s[-1], _calc_num(s[:-1].rstrip(" "))
+    if not n:
+        return ""
+    s, a = n[0].rstrip(" "), n[1]
+    if s and s[-1] in "0123456789+-x*/=.,":                    # part of a longer sum: leave it alone
+        return ""
+    div = lambda x, y: (-1 if (x < 0) != (y < 0) else 1) * ((abs(x) + abs(y) // 2) // abs(y))
+    if op == "+":
+        r = a + b
+    elif op == "-":
+        r = a - b
+    elif op == "/":
+        if b == 0:
+            return " undefined"
+        r = div(a * 100, b)
+    elif a % 100 == 0 and b % 100 == 0:
+        r = a * b // 100
+    elif max(abs(a), abs(b)) > 3000000000:
+        return ""
+    else:
+        r = div(a * b, 100)
+    w, c = divmod(abs(r), 100)
+    return " " + ("-" if r < 0 else "") + str(w) + (f".{c:02d}".rstrip("0") if c else "")
+
+
+def next_id(s: "Sampler", tok: Tokenizer, logits, reply: list, queue: list) -> int:
+    """The calculator's next digit if it is writing a result, otherwise a sampled token. Appends to nothing; `queue` belongs to the reply."""
+    if not queue and s.after_calc:                             # its result is complete: no more digits
+        logits = logits.copy()
+        logits[[i for i in range(FIRST_TEXT_ID, len(logits)) if tok.sp.IdToPiece(i)[0] in "0123456789"]] = -1e30
+        s.after_calc = False
+    if not queue and s.p.calc and reply and tok.sp.IdToPiece(reply[-1]).endswith("="):
+        r = calc(tok.decode(reply))
+        if r:
+            queue += _encode_no_dummy(tok, r)
+    if not queue:
+        return s.sample(logits)
+    s.after_calc = len(queue) == 1
+    return queue.pop(0)
+
+
+def uncomma(text: str) -> str:
+    """"1,250" -> "1250" (nd_calc_uncomma)"""
+    return re.sub(r"(?<=[0-9]),(?=[0-9]{3}(?![0-9]))", "", text)
+
+
 class Sampler:
-    def __init__(self, p: SampleParams):
+    def __init__(self, p: SampleParams, exempt=frozenset()):
         self.p = p
+        self.exempt = exempt
         self.rng = p.seed or 1
         self.hist: list[int] = []
+        self.after_calc = False
 
     def sample(self, logits: np.ndarray) -> int:
         p = self.p
@@ -46,13 +127,14 @@ class Sampler:
         if p.rep_penalty != 1.0 and self.hist:
             seen = set()
             for tid in reversed(self.hist[-p.rep_window:]):
-                if tid < FIRST_TEXT_ID or tid >= len(lg) or tid in seen:
+                if tid < FIRST_TEXT_ID or tid >= len(lg) or tid in seen or tid in self.exempt:
                     continue
                 seen.add(tid)
                 v = lg[tid]
                 lg[tid] = v / np.float32(p.rep_penalty) if v > 0 else v * np.float32(p.rep_penalty)
-        if p.temperature <= 0:
-            return int(np.argmax(lg))                       # first max = lowest id
+        best = int(np.argmax(lg))                           # first max = lowest id
+        if p.temperature <= 0 or best in self.exempt:       # digits and maths signs are never sampled
+            return best
         k = min(p.top_k or 64, 64)
         order = np.lexsort((np.arange(len(lg)), -lg))[:k]   # desc value, then id
         topv = lg[order]
@@ -88,10 +170,12 @@ def chat(model, tok: Tokenizer, turns_user: list[str], params: SampleParams,
     model.eval()
     if quant >= 1.0:
         model.set_kv8(True)
-    s = Sampler(params)
+    s = Sampler(params, maths_ids(tok))
     ids: list[int] = []
     out = []
     for t, user in enumerate(turns_user):
+        user = uncomma(user) if params.calc else user
+        s.after_calc = False
         text = ("\n" if t else "") + f"<|im_start|>user\n{user}<|im_end|>\n<|im_start|>assistant\n"
         if t:
             ids.append(IM_END_ID)
@@ -103,11 +187,11 @@ def chat(model, tok: Tokenizer, turns_user: list[str], params: SampleParams,
             new = tok.encode(text)
         ids += new
         s.hist += new
-        reply = []
+        reply, queue = [], []
         for _ in range(params.max_new):
             x = torch.tensor([ids], device=device)
             logits = model(x, quant=quant, dtype=dtype)[0, -1].float().cpu().numpy()
-            nid = s.sample(logits)
+            nid = next_id(s, tok, logits, reply, queue)
             if nid in STOP:
                 break
             reply.append(nid)

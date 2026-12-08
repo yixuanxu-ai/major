@@ -14,7 +14,9 @@ tags: [chat, tiny, esp32, microcontroller, 2-bit]
 
 # Major 1 Think
 
-[Major 1](https://huggingface.co/theguywhosucks/major-1), tuned to write a short plan before every reply. It is the same size, and it stays on topic far more often.
+[Major 1](https://huggingface.co/theguywhosucks/major-1), tuned to write a short plan before every reply. It is the same size, it stays on topic more often, and it can do a bit of maths.
+
+**Updated 8 December 2026:** more facts, short follow-up questions, and a calculator for sums. The first release is in this repository's [history](https://huggingface.co/theguywhosucks/major-1-think/commits/main).
 
 ```
 Thinking:
@@ -22,6 +24,13 @@ Thinking:
 - remember: my name is orla
 - key: Your name is Orla.
 Answer: Your name is Orla.
+```
+
+For maths it writes the sum, the program running it fills in the result, and it says the answer:
+
+```
+Thinking: 763 + 918 = 1681
+Answer: 763 plus 918 is 1681.
 ```
 
 | | |
@@ -53,8 +62,10 @@ hf download theguywhosucks/major-1-think major-1-think.cact --local-dir .
 git clone https://github.com/yixuanxu-ai/major
 cd major
 cmake -S host -B build/host -DCMAKE_BUILD_TYPE=Release && cmake --build build/host -j
-./build/host/nd_chat ../major-1-think.cact --temp 0.3
+./build/host/nd_chat ../major-1-think.cact --temp 0.3 --calc 1
 ```
+
+**Keep `--calc 1`.** It turns on the calculator this model was trained with. Without it, the model guesses the results. If you cloned the code before 8 December, run `git pull` and build again.
 
 **Python (simple, but slow).** It recalculates the whole chat for every word, so a reply can take from a few seconds to a minute, depending on your computer.
 
@@ -73,18 +84,25 @@ c = Chat()
 print(c.say("hi there"))
 ```
 
-**If you write your own loop, remove old plans from the history.** Give the model only the text after `Answer:` from its earlier replies, as it was trained. With the plans left in, they fill the 512-token memory and it forgets. `chat.py` does this for you; the C program above does not, so use `/reset` there when a chat gets long.
+**If you write your own loop, add the calculator.** When the model has just written `<number> <sign> <number> =`, append the result yourself and let it continue. `calc()` and `next_id()` in `major/sample.py` do this.
+
+**Also remove old plans from the history.** Give the model only the text after `Answer:` from its earlier replies, as it was trained. With the plans left in, they fill the 512-token memory and it forgets. `chat.py` does this for you; the C program above does not, so use `/reset` there when a chat gets long.
 
 **No install:** [chat on the website](https://yixuanxu-ai.github.io/major/) with a free account.
 
 ## Results
 
-| Test | Major 1 | Major 1 Think |
-|---|---|---|
-| Stays on topic (123 checks) | 32 | **82** |
-| Remembers a fact after 1 to 9 other questions (60) | 52 | 56 |
-| Arithmetic (130) | 44 | 47 |
-| Facts never trained (31) | 4 | 4 |
+| Test | Major 1 | Think, first release | **Think, now** |
+|---|---|---|---|
+| One-step maths, worded in new ways (155) | 14 | 18 | **126** |
+| Facts it was taught, asked in new ways (225) | 10% | 12% | **80%** |
+| Short follow-ups, such as "What about Germany?" (39) | 7 | 0 | **27** |
+| Remembers a fact after 1 to 9 other questions (60) | 52 | 56 | 58 |
+| Conversation checks (160) | 32% | **51%** | 47% |
+| Problems with several steps (40) | not run | not run | 2 |
+| Facts it was never taught (45) | not run | not run | 3 |
+
+The maths scores for the new version are with the calculator on. On public benchmarks (ARC, PIQA, HellaSwag) it averages 36.1, against 35.9 for Major 1 and 39.0 for GPT-2: close to guessing.
 
 The tests are our own and small, so differences of a few points are noise. Every number and its caveats are in the [white paper](https://yixuanxu-ai.github.io/major/paper/).
 
@@ -93,8 +111,9 @@ The tests are our own and small, so differences of a few points are noise. Every
 - The plan is routing, not reasoning: it says what was asked and what to copy, and a wrong plan gives a wrong answer.
 - Each plan adds about 38 tokens, so replies are slower.
 - Unreadable input can make it repeat letters inside the plan. Stop it if the same text repeats.
-- Facts are unreliable: a 13 MB model trained on 1.6B tokens knows very little.
-- Not for code, and not reliable for maths beyond small sums.
+- It knows the facts it was taught and very little else, and it makes up the rest.
+- Maths works for one step at a time. Problems with several steps mostly fail, and it misreads prices with cents. Asking "are you sure?" after a sum can set off a wrong one.
+- Not for code.
 - **It does not understand serious or distressing messages. Do not use it for support, safety or medical questions.**
 
 ## Training data

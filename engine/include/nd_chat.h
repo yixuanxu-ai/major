@@ -34,6 +34,7 @@ typedef struct {
     uint32_t rep_window;    /* recent tokens the penalty looks at */
     uint32_t max_new;       /* reply length cap */
     uint32_t seed;          /* xorshift32 seed (non-zero) */
+    uint32_t calc;          /* 1: results of written sums come from nd_calc.h; only for models trained with it */
 } nd_chat_params;
 
 #define ND_CHAT_MAX_K   64

@@ -527,3 +527,35 @@ The continuation test was called held-out, but it was not checked against the te
 | Never-seen prompts | 32 (26%) | 53 (43%) | 81 (66%) | 82 (67%) |
 So the real gain came from E17c and the E18 distillation; the E19 rise from 62% to 72% is on trained phrases. Also in training: 3 of 12 joke phrasings (on the other 9: Major 1 3, v7 7), 1 of 31 held-out facts ("how many wheels does a bicycle have"), 2 of 30 over-refusal, 1 of 8 wym and 1 of 8 code-ability prompts. Style variation can also recreate a held-out phrase after filtering ("joke please" to "joke pls"). Recall is clean: none of its 60 stated facts appear in the memory sets. Arithmetic: 41 of 130 are small sums in the training table by design.
 **Spend, from the Modal bill:** Major total $29.15 ($25.26 up to Dec 6 UTC, $3.89 on Dec 7). The running totals written in E16 and E17 ($23.46, $24.65) were too low.
+
+## E20: facts (free Colab T4; first attempt reverted)
+- First build mixed facts with lessons about the creator, small talk and unreadable text. It started answering "whats your name" with the creator's name, so it was dropped. E20b restarted from the released weights and added facts only: capitals and continents (Wikidata), 233 definitions, 58 people, 215 short questions.
+- T4 recipe: fp16 with loss scaling, torch.compile, batch 16 x 4, about 14k tokens/s. Think 20M tokens, Major 1 25M.
+- Think: trained facts in new wording 12% -> 78%, recall 56/60 (same), own name 9/10 (same), conversation 51% -> 49%. Facts never trained: 3 of 45, so it learns what it is shown and does not generalise.
+
+## E21: short follow-ups, worked arithmetic, story problems (H100, $1.03)
+- "What about germany?" after a capitals question used to fail 12 of 12 times; no training example looked like that. Sums were taught in tens and ones, one step per line.
+- Engine: digits and maths signs are exempt from the repetition penalty and are never sampled at random.
+- New test of 155 maths questions in wording that is never trained, plus 39 fact follow-ups. Think: maths 12% -> 72%, follow-ups 7 -> 26 of 39. Major 1: maths 12% -> 71%, follow-ups 5 -> 29.
+- Cost: Think's conversation fell from 78 to 69 of 160 and recall from 56 to 52 of 60. An early recall figure of 60 was wrong: it counted names that appeared only in the plan.
+
+## E22: sums to 999 in steps (H100, $0.33; rejected)
+- Three-digit sums as hundreds, then the two-digit method. Right on 4 of 42: the method was usually right and one small step was wrong (800 + 600 = 1300). The E21 maths score fell from 112 to 106 of 155. Not used, and not repeated on Major 1.
+
+## E23: a calculator in the engine (T4, $0.20): the released Major 1 Think
+- `engine/include/nd_calc.h`: when the model has written `763 + 918 =`, the engine works out the result and writes it. The model chooses the sum, copies the numbers and says the answer. Integer arithmetic only, about 100 bytes of stack; numbers to 9 digits and 2 decimals. The ESP32-S3 firmware builds with it (225 KB); not yet run on a board.
+- Training data has one line per sum at any size, and the result carries no loss. Answers are full sentences.
+- From E21 Think, 8M tokens: maths 112 -> 126 of 155, three-digit sums 40 of 42, conversation 69 -> 75 of 160, trained facts 76% -> 80%, recall 52 -> 58 of 60. Against the Think it replaces: conversation 51% -> 47%.
+- The calculator is off for models that were not trained with it. Major 1 wrote an extra digit after the result (6 x 11 = 660).
+- Weak: problems with several steps, prices with cents, and "are you sure?", which started a new sum.
+- Old public models on the E21 maths test, for comparison: Major 1 14 of 155, first Think 18. Several-step problems (E24 test, written afterwards): 2 of 40.
+- Released on 2026-12-08 as Major 1 Think. Export: parity ok, greedy 9/10, fits the board (PSRAM peak 7.65 MB).
+- `tools/score_tests.py reasoning` read the first number of an answer, which is wrong for sentences ("8 plus 7 is 15"); it now reads the last. With that, 128 of 130, but that test's easy sums are not held out, so it is not quoted as a result.
+
+## E24: several steps, prices and "are you sure?" (Major 1, T4, $0.13; not released)
+- Same recipe as E23 from E21 Major 1, 8M tokens, plus problems of two to five steps, prices with cents and change, and answers that are questioned and checked again.
+- Several-step test (40, situations and wording absent from training): 12, against 2 for E23 Think. One-step maths 131 of 155. The steps are often right and one number is copied wrong (13.5 as 13).
+
+## Benchmarks repeated (L4, $0.27)
+- Public Major 1 (E16 weights): ARC-E 35.4, ARC-C 22.8, PIQA 56.8, HellaSwag 28.8, mean 35.9. Major 1 Think (E23): 34.6, 24.4, 56.7, 28.6, mean 36.1. No measurable change from tuning. E24 Major 1 ran out of time on HellaSwag; its other three are 36.8, 22.4, 57.6.
+- **Spend, from the Modal bill:** Major total $31.12, of which $1.97 on 8 December.

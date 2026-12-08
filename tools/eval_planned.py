@@ -10,6 +10,8 @@ import server  # noqa: E402
 async def main(model, prompts, out, max_new):
     server.MODELS["eval"] = model
     server.PLANNED.add("eval")
+    if not os.environ.get("NO_CALC"):                          # NO_CALC=1 for models trained before E23
+        server.CALC.add("eval")
     rows = []
     for line in open(prompts):
         line = line.rstrip("\n")

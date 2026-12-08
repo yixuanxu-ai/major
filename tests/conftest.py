@@ -8,7 +8,7 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 NEEDLE2 = os.path.join(ROOT, "assets", "needle2", "needle2.cact")
-BUILD = os.path.join(ROOT, "build", "host")
+BUILD = os.environ.get("MAJOR_BUILD") or os.path.join(ROOT, "build", "host")      # the website runs build/host
 
 
 @pytest.fixture(scope="session")

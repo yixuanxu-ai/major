@@ -163,7 +163,7 @@ SOURCES = {s.name: s for s in [
            extract="dolly", n_shards=1, notes="CC BY-SA 3.0; QA/brainstorm/creative"),
 ]}
 for _n in ("smoltalk_conv", "everyday", "synth_t", "followup_t", "followup1", "knowledge", "cloze", "context3", "identity", "fix", "disengage", "offers", "longctx", "longctx2",
-           "kjokes", "ktopics", "krephrase", "kfacts", "kfix", "ideas", "puzzles", "formats", "poems", "followups", "smalltalk", "distill", "dfacts", "convo", "unknown", "split", "chatabout", "unfinished", "capitals", "poems2", "mash", "doubt", "intros", "basics"):                       # E17: the same conversations with a written plan before every reply (major/think.py)
+           "kjokes", "ktopics", "krephrase", "kfacts", "kfix", "ideas", "puzzles", "formats", "poems", "followups", "smalltalk", "distill", "dfacts", "convo", "unknown", "split", "chatabout", "unfinished", "capitals", "poems2", "mash", "doubt", "intros", "basics", "xfacts", "creator", "social", "chain", "junk", "maths", "follow", "contrast", "ability", "repair"):                       # E17: the same conversations with a written plan before every reply (major/think.py)
     SOURCES[f"chat_th_{_n}"] = Source(f"chat_th_{_n}", ("generated:major/think.py",), "chat", 0.0, 100, extract="none", notes=f"chat_{_n} with a plan before every reply")
 
 

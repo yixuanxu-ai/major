@@ -147,8 +147,8 @@ function buildModelMenu() {
   }
   setModel(ui.models.some((x) => x.id === S.model) ? S.model : (ui.models[0] && ui.models[0].id));
 }
-/* "Introducing Major 1 Think": shown once to signed-in accounts (the server lists the model only for them) */
-const PROMO_KEY = "major_promo_think1";
+/* Major 1 Think news: shown once to signed-in accounts (the server lists the model only for them). A new key shows it again to everyone who closed the last one. */
+const PROMO_KEY = "major_promo_think2";
 const seenPromo = () => { try { return !!localStorage.getItem(PROMO_KEY); } catch { return false; } };
 function hidePromo() { $("promo").hidden = true; $("promoBack").hidden = true; try { localStorage.setItem(PROMO_KEY, "1"); } catch {} }
 const hasThink = () => ui.models.some((x) => x.id === "major-1-think");

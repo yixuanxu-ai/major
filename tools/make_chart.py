@@ -15,7 +15,8 @@ res = json.load(open(sys.argv[1])); out = sys.argv[2]
 TASKS = [("arc_easy", "ARC-Easy", 25), ("arc_challenge", "ARC-Challenge", 25), ("piqa", "PIQA", 50), ("hellaswag", "HellaSwag", 25)]
 # (key in results, label, params label, logo file or text, published {task: (value, note)})
 MODELS = [
-    ("major-v4", "Major 1", "43M", "major", {}),
+    ("major-1", "Major 1", "43M", "major", {}),
+    ("major-1-think", "Major 1 Think", "43M", "major", {}),
     ("openai-community/gpt2", "GPT-2", "124M", "openai.svg", {}),
     ("EleutherAI/pythia-160m", "Pythia", "160M", "png:eleuther.png", {}),
     ("HuggingFaceTB/SmolLM2-135M", "SmolLM2", "135M", "huggingface.svg", {}),
@@ -104,20 +105,20 @@ def panel(rect, task, title, big):
         if hatched: ax.text(i, v + ymax * 0.085, note, ha="center", va="bottom", fontsize=8 if big else 6.5, color="#9a9a9a")
         lg = min(0.5 if big else 0.27, bw * in_per_x * 0.55) * (0.78 if m[3] == "png:eleuther.png" else 1.0)
         put_logo(ax, m[3], i, lg * 0.95, v, lg, "#000" if major else "#fff")
-        ax.text(i, -ymax * 0.035, m[1], ha="center", va="top", fontsize=11 if big else 7, fontweight="bold" if major else "normal", color="#fff" if major else "#cfcfcf")
+        ax.text(i, -ymax * 0.035, m[1] if big else m[1].replace("Major 1 Think", "Major 1\nThink"), ha="center", va="top", fontsize=11 if big else 5.9, fontweight="bold" if major else "normal", color="#fff" if major else "#cfcfcf")
         if big: ax.text(i, -ymax * 0.095, m[2], ha="center", va="top", fontsize=9, color=MUTE)
     ax.axhline(0, color="#3a3a3a", lw=1.2, zorder=1)
     fig.text(rect[0], rect[1] + rect[3] + (0.022 if big else 0.016), title, ha="left", fontsize=17 if big else 12.5, fontweight="bold", color="#fff")
     return ax
 
 
-fig.text(0.055, 0.962, "Major 1 against small open models", ha="left", va="top", fontsize=28, fontweight="bold", color="#fff")
-fig.text(0.055, 0.918, "Zero-shot multiple choice on four public benchmarks of basic reasoning and commonsense. Higher is better. The white bar is Major 1.", ha="left", va="top", fontsize=12.5, color="#9a9a9a")
+fig.text(0.055, 0.962, "Major against small open models", ha="left", va="top", fontsize=28, fontweight="bold", color="#fff")
+fig.text(0.055, 0.918, "Zero-shot multiple choice on four public benchmarks of basic reasoning and commonsense. Higher is better. The white bars are Major.", ha="left", va="top", fontsize=12.5, color="#9a9a9a")
 panel([0.055, 0.505, 0.93, 0.35], "average", "Average of ARC-Easy, ARC-Challenge, PIQA and HellaSwag", True)
 xs = [0.055, 0.2925, 0.53, 0.7675]
 for x, (task, title, chance) in zip(xs, TASKS):
     panel([x, 0.165, 0.2175, 0.20], task, title + f"  (chance {chance})", False)
-fig.text(0.055, 0.02, "Solid grey bars are models we measured with one script and one protocol (answer log-likelihood, accuracy normalised by length, full test sets); Major 1 uses its deployed numerics\n"
+fig.text(0.055, 0.02, "Solid grey bars are models we measured with one script and one protocol (answer log-likelihood, accuracy normalised by length, full test sets); Major uses its deployed numerics\n"
          "(2-bit weights, int8 KV). Gemma 3 270M was not run by us: its ARC-Easy and PIQA bars are Google's published 0-shot numbers, and its hatched bars use different shot counts (not comparable).\n"
          "Gemma has no average bar because its four numbers do not share one protocol. This does not measure chat quality (IFEval, MT-Bench and AlpacaEval were not run). Major saw 1.6B training tokens,\n"
          "the other labs report billions to trillions, and Major is a 13 MB file against hundreds of MB to GB. Read it as context, not a controlled comparison.",

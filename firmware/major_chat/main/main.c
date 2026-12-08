@@ -9,6 +9,7 @@
  *                   "EVT done tokens=N ms=M tok_s=X stack_free=B"
  *   /reset          new conversation
  *   /temp F /topp F /topk N /rep F /max N /seed N   sampling settings
+ *   /calc 0|1       calculator for written sums: 1 for Major 1 Think, 0 for Major 1
  *   /mem            heap and stack report
  *   /bench          time 8 forward steps
  */
@@ -112,6 +113,7 @@ static void command(char *line)
     else if (!strcmp(line, "/topk") && arg) p->top_k = (uint32_t)atoi(arg);
     else if (!strcmp(line, "/rep") && arg)  p->rep_penalty = strtof(arg, NULL);
     else if (!strcmp(line, "/max") && arg)  p->max_new = (uint32_t)atoi(arg);
+    else if (!strcmp(line, "/calc") && arg) p->calc = (uint32_t)atoi(arg);
     else if (!strcmp(line, "/seed") && arg) { p->seed = (uint32_t)strtoul(arg, NULL, 10); nd_chat_reset(&s_chat); }
     else if (!strcmp(line, "/mem"))   mem_report("now");
     else if (!strcmp(line, "/bench")) bench();

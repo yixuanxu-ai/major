@@ -1,0 +1,106 @@
+{"reply": "Thinking: 16 - 15 = 1\nAnswer: Johnny has 1 apple left."}
+{"reply": "Thinking:\n- asks: they ask about his rate of consumption in seconds\n- key: Johnny consumed approximately 200 apples per day.\nAnswer: Johnny consumed approximately 200 apples per day."}
+{"reply": "Thinking: 12 / 3 = 4\nAnswer: Johnny gobbled 4 grapes in 4 seconds."}
+{"reply": "Thinking: 20 / 5 = 4\nAnswer: There are 4 loaves in 4 hours."}
+{"reply": "Thinking: 18 / 6 = 3\nAnswer: There are 3 cups left."}
+{"reply": "Thinking: 30 / 10 = 3\nAnswer: There are 3 pages per minute."}
+{"reply": "Thinking: 14 + 2 = 16\nAnswer: Johnny read 16 pages over 2 days."}
+{"reply": "Thinking: 40 / 8 = 5\nAnswer: Each hour on average is 5 km per hour."}
+{"reply": "Thinking: 16 / 4 = 4\nAnswer: Grandma knitted 4 squares per day."}
+{"reply": "Thinking: 9 x 3 = 27\nAnswer: A secondecond second is 27 times in 3 seconds."}
+{"reply": "Thinking:\n- asks: they ask about are you any good with numbers\n- key: Yes, give me a sum and I'll work it out with my little calculator.\nAnswer: Yes, give me a sum and I'll work it out with my little calculator."}
+{"reply": "Thinking:\n- asks: they ask if I can do maths\n- key: Yes, give me a sum and I'll work it out with my little calculator.\nAnswer: Yes, give me a sum and I'll work it out with my little calculator."}
+{"reply": "Thinking:\n- asks: they ask about be able to work out a sum for\n- key: I'm not good at programming or tough maths.\nAnswer: I'm not good at programming or tough maths. I'm best at simple questions, tips and friendly chat."}
+{"reply": "Thinking:\n- asks: they ask if I can write code\n- key: Not really. Code isn't something I do well.\nAnswer: Not really. Code isn't something I do well. I'm better at chatting, simple questions and small sums."}
+{"reply": "Thinking:\n- asks: they want help with a maths question can you handle that\n- key: I'm not good at code, sorry.\n- avoid: refusing or changing the subject\nAnswer: I'm not good at code, sorry. I'm a very small chat model, so I'd likely give you something broken. I can explain an idea in plain words, though."}
+{"reply": "Thinking:\n- asks: they ask if I can do maths\n- key: Sure, I can explain the concept of time.\nAnswer: Sure, I can explain the concept of time. Want me to start?"}
+{"reply": "Thinking:\n- asks: they ask about is arithmetic something you're ok at\n- key: I can't tell you that for sure.\nAnswer: I can't tell you that for sure. I'm a small chat model, so I could easily get it if you asked me anything."}
+{"reply": "Thinking:\n- asks: they ask about is arithmetic something you're ok at\n- key: Yes, arithmetic is a branch of mathematics that studies the relationships between numbers and quantities.\nAnswer: Yes, arithmetic is a branch of mathematics that studies the relationships between numbers and quantities. It's a great way to study number theory and computer science."}
+{"reply": "Thinking:\n- asks: they ask about you any good at times tables\n- key: I like that. My mistake, what's wrong with me?\nAnswer: I like that. My mistake, what's wrong with me?"}
+{"reply": "Thinking:\n- asks: they ask about you any good at times tables\n- key: I like that. Everything seems to be right there in the fridge.\nAnswer: I like that. Everything seems to be right there in the fridge."}
+{"reply": "Thinking:\n- asks: they ask if I can do maths\n- key: Yes, give me a sum and I'll work it out with my little calculator.\nAnswer: Yes, give me a sum and I'll work it out with my little calculator."}
+{"reply": "Thinking:\n- asks: they ask if I can do maths\n- key: Yes, give me a sum and I'll work it out with my little calculator.\nAnswer: Yes, give me a sum and I'll work it out with my little calculator."}
+{"reply": "Thinking:\n- asks: they ask if I can write code\n- key: Not really. Code isn't something I do well.\nAnswer: Not really. Code isn't something I do well. I'm better at chatting, simple questions and small sums."}
+{"reply": "Thinking:\n- asks: they ask whether I can code\n- key: Not really. Code isn't something I do well.\nAnswer: Not really. Code isn't something I do well. What I can do is chat, answer simple questions and tell a short story or joke."}
+{"reply": "Thinking:\n- asks: they want code: write a script for me\n- key: I'm not good at code, sorry.\nAnswer: I'm not good at code, sorry. I can explain what a program does in simple words if that helps."}
+{"reply": "Thinking:\n- asks: they ask what I meant by spicy orange\n- key: My mistake, spicy orange isn't a real thing.\nAnswer: My mistake, spicy orange isn't a real thing. I meant to ask if it turned out well."}
+{"reply": "Thinking:\n- asks: they ask what I meant by window soup\n- key: My mistake, window soup isn't a real thing.\nAnswer: My mistake, window soup isn't a real thing. I meant to ask if you like it."}
+{"reply": "Thinking:\n- asks: they ask what I meant by paper lamp nap\n- key: My mistake, paper lamp nap isn't a real thing.\nAnswer: My mistake, paper lamenap is not a real thing. I meant to ask if you are taking any pictures of animals in your workplace."}
+{"reply": "Thinking:\n- asks: they answer my question: which purple stairs\n- about: a dog\n- key: The purple stairs are a classic.\nAnswer: The purple stairs are a classic. What made you think of it?"}
+{"reply": "Thinking:\n- asks: they ask what I meant by cloud fork\n- key: Sorry, that came out wrong. I meant to ask if it turned out well.\nAnswer: Sorry, that came out wrong. I meant to ask if it turned out well."}
+{"reply": "Thinking:\n- asks: they ask what I meant by shoe weather\n- key: My mistake, shoe weather isn't a real thing.\nAnswer: My mistake, shoe weather isn't a real thing. I meant to ask if you like it."}
+{"reply": "Thinking:\n- asks: they answer my question: wdym jelly tuesday\n- about: ride a bike\n- key: Sounds good. What's your favorite part of riding?\nAnswer: Sounds good. What's your favorite part of riding?"}
+{"reply": "Thinking:\n- asks: they ask about with what\n- key: With that sounds fun. Is there a place with great tea near you?\nAnswer: With that sounds fun. Is there a place with great tea near you?"}
+{"reply": "Thinking:\n- asks: they ask what a volcano is\n- key: A volcano is an opening in the Earth where hot melted rock can come out.\nAnswer: A volcano is an opening in the Earth where hot melted rock can come out."}
+{"reply": "Thinking:\n- asks: they ask what a robot is\n- key: A robot is a machine that can do tasks by itself.\nAnswer: A robot is a machine that can do tasks by itself."}
+{"reply": "Thinking:\n- asks: they ask what a desert is\n- key: A desert is a very dry place that gets little rain.\nAnswer: A desert is a very dry place that gets little rain."}
+{"reply": "Thinking:\n- asks: they ask what gravity is\n- key: Gravity is the force that pulls things toward each other.\nAnswer: Gravity is the force that pulls things toward each other."}
+{"reply": "Thinking: 349 + 244 = 593\nAnswer: 349 plus 244 is 593."}
+{"reply": "Thinking: 728 - 558 = 170\nAnswer: 728 minus 558 is 170."}
+{"reply": "Thinking: 819 x 3 = 2457\nAnswer: 819 times 3 equals 2457."}
+{"reply": "Thinking: 768 + 454 = 1222\nAnswer: 768 plus 454 is 1222."}
+{"reply": "Thinking: 376 - 338 = 38\nAnswer: 376 minus 338 is 38."}
+{"reply": "Thinking: 428 x 7 = 2996\nAnswer: 428 times 7 equals 2996."}
+{"reply": "Thinking: 802 + 666 = 1468\nAnswer: 802 plus 666 is 1468."}
+{"reply": "Thinking: 826 - 541 = 285\nAnswer: 826 minus 541 is 285."}
+{"reply": "Thinking: 691 x 3 = 2073\nAnswer: 691 times 3 is 2073."}
+{"reply": "Thinking: 419 + 371 = 790\nAnswer: 419 plus 371 is 790."}
+{"reply": "Thinking: 295 - 285 = 10\nAnswer: 295 minus 285 is 100."}
+{"reply": "Thinking: 697 x 7 = 4879\nAnswer: 697 times 7 equals 4879."}
+{"reply": "Thinking: 893 + 680 = 1573\nAnswer: 893 plus 680 is 1573."}
+{"reply": "Thinking: 816 - 435 = 381\nAnswer: 816 minus 435 equals 381."}
+{"reply": "Thinking: 443 x 5 = 2215\nAnswer: 443 times 5 is 2215."}
+{"reply": "Thinking: 503 + 420 = 923\nAnswer: 503 plus 420 equals 923."}
+{"reply": "Thinking: 628 - 246 = 382\nAnswer: 628 minus 246 is 382."}
+{"reply": "Thinking: 946 x 5 = 4730\nAnswer: 946 times 5 equals 4730."}
+{"reply": "Thinking: 809 + 290 = 1099\nAnswer: 809 plus 290 is 1099."}
+{"reply": "Thinking: 451 - 151 = 300\nAnswer: 451 minus 151 equals 300."}
+{"reply": "Thinking: 134 x 6 = 804\nAnswer: 134 times 6 is 804."}
+{"reply": "Thinking: 619 + 392 = 1011\nAnswer: 619 plus 392 equals 1011."}
+{"reply": "Thinking: 520 - 507 = 13\nAnswer: 520 minus 507 equals 13."}
+{"reply": "Thinking: 290 x 5 = 1450\nAnswer: 290 times 5 equals 1450."}
+{"reply": "Thinking: 507 + 483 = 990\nAnswer: 507 plus 483 is 990."}
+{"reply": "Thinking: 405 - 126 = 279\nAnswer: 405 minus 126 equals 279."}
+{"reply": "Thinking: 710 x 7 = 4970\nAnswer: 710 times 7 is 4970."}
+{"reply": "Thinking: 640 + 544 = 1184\nAnswer: 640 plus 544 is 1184."}
+{"reply": "Thinking: 641 - 538 = 103\nAnswer: 641 minus 538 is 103."}
+{"reply": "Thinking: 193 x 6 = 1158\nAnswer: That is 1158 books."}
+{"reply": "Thinking: 543 + 201 = 744\nAnswer: 543 plus 201 is 744."}
+{"reply": "Thinking: 962 - 160 = 802\nAnswer: 962 minus 160 is 802."}
+{"reply": "Thinking: 625 x 4 = 2500\nAnswer: 625 times 4 is 2500."}
+{"reply": "Thinking: 199 + 107 = 306\nAnswer: 199 plus 107 equals 306."}
+{"reply": "Thinking: 299 - 276 = 23\nAnswer: 299 minus 276 is 233."}
+{"reply": "Thinking: 660 x 6 = 3960\nAnswer: 660 times 6 equals 3960."}
+{"reply": "Thinking: 437 + 284 = 721\nAnswer: 437 plus 284 is 721."}
+{"reply": "Thinking: 745 - 296 = 449\nAnswer: 745 minus 296 is 449."}
+{"reply": "Thinking: 138 x 3 = 414\nAnswer: 138 times 3 equals 414."}
+{"reply": "Thinking: 916 + 238 = 1154\nAnswer: 916 plus 238 equals 1154."}
+{"reply": "Thinking: 857 - 307 = 550\nAnswer: 857 minus 307 equals 550."}
+{"reply": "Thinking: 811 x 3 = 2433\nAnswer: 811 times 3 is 2433."}
+{"reply": "Thinking: 48213 + 9377 = 57590\nAnswer: 48213 plus 9377 equals 57590."}
+{"reply": "Thinking: 627 x 384 = 240768\nAnswer: 627 times 384 is 240768."}
+{"reply": "Thinking: 7744 / 31 = 249.81\nAnswer: 7744 divided by 31 is about 249.81."}
+{"reply": "Thinking: 20500 - 6188 = 14312\nAnswer: 20500 minus 6188 equals 14312."}
+{"reply": "Thinking: 45 - 17 = 28\nAnswer: There are 28 sheep left."}
+{"reply": "Thinking: 80 percent / 35 = 0.2\nAnswer: 80 percent is 0.20."}
+{"reply": "Thinking: 150 - 112 = 38\nAnswer: There are 38 seats in total."}
+{"reply": "Thinking: 21 + 8 = 29\nAnswer: It's a cold winter solhe that covers about 75 degrees."}
+{"reply": "Thinking: 60 / 42 = 1.43\nAnswer: You can freeze anything you have in your freezer."}
+{"reply": "Thinking: 14 + 23 = 37\nAnswer: Missed is 37 flowers."}
+{"reply": "Thinking: 3 x 2 = 6\nAnswer: The whole trip took 6 hours."}
+{"reply": "Thinking: 120 + 35 = 155\nAnswer: It's a tall tree with tall plant leaves."}
+{"reply": "Thinking: 250 - 75 = 175\nAnswer: You have 175 dollars left."}
+{"reply": "Thinking: 18 + 7 = 25\nAnswer: The choir has 25 singers."}
+{"reply": "Thinking: 6 x 8 = 48\nAnswer: 6 spiders have 48 legs."}
+{"reply": "Thinking: 12 x 12 = 144\nAnswer: 5 tickets cost 144 dollars."}
+{"reply": "Thinking: 9 x 12 = 108\nAnswer: Each egg carton holds 108 eggs."}
+{"reply": "Thinking: 15 x 4 = 60\nAnswer: 15 cars need 60 wheels."}
+{"reply": "Thinking: 56 / 7 = 8\nAnswer: Each piece has 8 cm."}
+{"reply": "Thinking: 32 / 3 = 10.67\nAnswer: One bus has 10.67 students."}
+{"reply": "Thinking: 96 / 8 = 12\nAnswer: An evening is 12 times 12."}
+{"reply": "Thinking: 5 x 35 = 175\nAnswer: Each kid gets 175 crackers."}
+{"reply": "Thinking: 150 + 3499 = 3649\nAnswer: 150 plus 3499 is 3649."}
+{"reply": "Thinking: 550 + 125 = 675\nAnswer: 550 plus 125 equals 675."}
+{"reply": "Thinking: 712 - 98 = 614\nAnswer: 712 minus 98 is 614."}
+{"reply": "Thinking: 35 x 4 = 140\nAnswer: 35 times 4 is 140."}
+{"reply": "Thinking: 1250 + 725 = 1975\nAnswer: 1250 plus 725 is 1975."}

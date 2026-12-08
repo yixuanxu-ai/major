@@ -1,4 +1,5 @@
 #include "nd_chat.h"
+#include "nd_calc.h"
 
 #include <math.h>
 #include <string.h>
@@ -19,6 +20,7 @@ void nd_chat_default_params(nd_chat_params *p)
     p->rep_window  = 64;
     p->max_new     = 96;
     p->seed        = 1234567u;
+    p->calc        = 0;        /* on only for models trained with it (Major 1 Think, December 2026) */
 }
 
 uint32_t nd_xorshift32(uint32_t *s)
@@ -72,6 +74,32 @@ static void hist_push(nd_chat *c, uint32_t id)
     c->n_hist++;
 }
 
+/* Digits and maths signs repeat in any sum ("8 + 8 = 16"), so they never get
+ * a repetition penalty. The piece may start with the word marker U+2581. */
+static int is_maths(const nd_chat *c, uint32_t id)
+{
+    uint16_t len = 0, i = 0;
+    int sign = 0;
+    const char *s;
+    if (!c->m->tok_ready)
+        return 0;
+    s = nd_tok_piece(&c->m->tok, id, &len);
+    if (!s)
+        return 0;
+    if (len >= 3 && !memcmp(s, "\xe2\x96\x81", 3))
+        i = 3;
+    if (len - i == 1 && s[i] == 'x')
+        return 1;
+    for (; i < len; i++) {
+        if ((s[i] >= '0' && s[i] <= '9') || s[i] == '+' || s[i] == '-' ||
+            s[i] == '*' || s[i] == '/' || s[i] == '=')
+            sign = 1;
+        else if (s[i] != '.' && s[i] != ',')
+            return 0;
+    }
+    return sign;
+}
+
 uint32_t nd_chat_sample(nd_chat *c, float *logits, uint32_t vocab)
 {
     const nd_chat_params *p = &c->p;
@@ -90,20 +118,22 @@ uint32_t nd_chat_sample(nd_chat *c, float *logits, uint32_t vocab)
                 continue;
             for (j = 0; j < i; j++)
                 if (c->hist[(c->n_hist - 1 - j) % ND_CHAT_HIST] == id) { dup = 1; break; }
-            if (dup)
+            if (dup || is_maths(c, id))
                 continue;
             logits[id] = logits[id] > 0.0f ? logits[id] / p->rep_penalty
                                            : logits[id] * p->rep_penalty;
         }
     }
 
-    /* 2. greedy. Ties go to the lowest id. */
-    if (p->temperature <= 0.0f) {
+    /* 2. greedy, ties to the lowest id: always at temperature 0, and whenever
+     * the best token is a digit or maths sign (variety only breaks sums). */
+    {
         uint32_t best = 0;
         for (i = 1; i < vocab; i++)
             if (logits[i] > logits[best])
                 best = i;
-        return best;
+        if (p->temperature <= 0.0f || is_maths(c, best))
+            return best;
     }
 
     /* 3. top-k by insertion: descending value, ties keep the lower id first
@@ -151,6 +181,18 @@ uint32_t nd_chat_sample(nd_chat *c, float *logits, uint32_t vocab)
     }
 }
 
+/* Rule out pieces that would add a digit to the number just written. */
+static void no_digit(const nd_model *m, float *logits)
+{
+    uint32_t i;
+    for (i = ND_CHAT_FIRST_TEXT_ID; i < m->vocab; i++) {
+        uint16_t    len = 0;
+        const char *s = nd_tok_piece(&m->tok, i, &len);
+        if (s && len && s[0] >= '0' && s[0] <= '9')
+            logits[i] = -1e30f;
+    }
+}
+
 static int is_stop(uint32_t id)
 {
     return id == ND_IM_END_ID || id == ND_EOS_ID || id == ND_IM_START_ID;
@@ -165,7 +207,9 @@ int nd_chat_turn(nd_chat *c, const char *user, char *out, size_t cap,
     static const char TAIL[] = "<|im_end|>\n<|im_start|>assistant\n";
     size_t   ulen = strlen(user), tlen, olen = 0;
     char    *text;
-    int      n, i, gen = 0;
+    int      n, i, gen = 0, qi = 0, qn = 0;
+    char     tail[64];                             /* the last bytes written, for nd_calc */
+    size_t   nt = 0;
     const float *lg = NULL;
 
     if (!m->tok_ready)
@@ -185,9 +229,11 @@ int nd_chat_turn(nd_chat *c, const char *user, char *out, size_t cap,
         if (c->started)
             text[o++] = '\n';
         memcpy(text + o, HEAD, sizeof(HEAD) - 1); o += sizeof(HEAD) - 1;
-        memcpy(text + o, user, ulen);             o += ulen;
+        memcpy(text + o, user, ulen);
+        o += c->p.calc ? nd_calc_uncomma(text + o, ulen) : ulen;
         memcpy(text + o, TAIL, sizeof(TAIL) - 1); o += sizeof(TAIL) - 1;
         text[o] = '\0';
+        tlen = o;
     }
     n = nd_tok_encode_ex(tok, text, tlen, c->ids, c->ids_cap, !c->started);
     ND_FREE(text);
@@ -210,13 +256,30 @@ int nd_chat_turn(nd_chat *c, const char *user, char *out, size_t cap,
     }
 
     for (gen = 0; gen < (int)c->p.max_new; gen++) {
-        uint32_t id = nd_chat_sample(c, (float *)lg, m->vocab);
+        int      given = qi < qn;                  /* a digit the calculator wrote */
+        uint32_t id;
+        if (!given && qn) {                        /* its result is complete: no more digits */
+            no_digit(m, (float *)lg);
+            qi = qn = 0;
+        }
+        id = given ? c->ids[qi++] : nd_chat_sample(c, (float *)lg, m->vocab);
         char     piece[64];
         int      pl;
-        if (is_stop(id))
+        if (!given && is_stop(id))
             return gen;
         pl = nd_tok_decode_ex(tok, &id, 1, piece, sizeof(piece), 0);
         if (pl > 0) {
+            size_t keep = (size_t)pl < sizeof(tail) ? sizeof(tail) - (size_t)pl : 0;
+            if (nt < keep) keep = nt;
+            memmove(tail, tail + nt - keep, keep);
+            memcpy(tail + keep, piece, (size_t)pl);
+            nt = keep + (size_t)pl;
+            if (c->p.calc && !given && tail[nt - 1] == '=') {
+                char res[32];
+                int  rl = nd_calc(tail, nt, res, sizeof(res));
+                qi = 0;
+                qn = rl ? nd_tok_encode_ex(tok, res, (size_t)rl, c->ids, c->ids_cap, 0) : 0;
+            }
             if (emit)
                 emit(piece, (size_t)pl, ctx);
             if (olen + (size_t)pl + 1 < cap) {
@@ -253,10 +316,12 @@ int nd_chat_feed(nd_chat *c, const char *user, const char *assistant)
     if (c->started)
         text[o++] = '\n';
     memcpy(text + o, HEAD, sizeof(HEAD) - 1);   o += sizeof(HEAD) - 1;
-    memcpy(text + o, user, ulen);               o += ulen;
+    memcpy(text + o, user, ulen);
+    o += c->p.calc ? nd_calc_uncomma(text + o, ulen) : ulen;
     memcpy(text + o, TAIL, sizeof(TAIL) - 1);   o += sizeof(TAIL) - 1;
     memcpy(text + o, assistant, alen);          o += alen;
     text[o] = '\0';
+    tlen = o;
     n = nd_tok_encode_ex(tok, text, tlen, c->ids, c->ids_cap, !c->started);
     ND_FREE(text);
     if (n < 0)

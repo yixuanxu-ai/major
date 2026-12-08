@@ -140,7 +140,7 @@ def is_mash(u):
 
 
 def _kind(u, prev="", puzzle=False):
-    if is_mash(u):
+    if is_mash(u) or puzzle == "mash":
         return "key mash", ""
     t = _collapse(u)
     if prev.rstrip().endswith("?") and ASSENT.match(t) and len(t.split()) <= 4:
@@ -288,6 +288,9 @@ def plain(text):
     return m.group(1).strip() if m else text
 
 
+PLAIN = False                # True: the same examples without plans, for Major 1
+
+
 def make_examples(conv, rng, puzzle=False):
     """One conversation -> training examples. The reply being learned (the last one, and sometimes one earlier turn) gets a plan; every earlier
     reply is the plain answer. Returns [turns, ...]; the caller masks the loss to the last reply only."""
@@ -301,7 +304,7 @@ def make_examples(conv, rng, puzzle=False):
         hist = [(r, plain(t) if r == "assistant" else t) for r, t in conv[:j]]
         prev = hist[-2][1] if len(hist) >= 2 else ""
         ans = conv[j][1]
-        if ans.lstrip().startswith("Thinking:"):                        # worked arithmetic keeps its own format
+        if PLAIN or ans.lstrip().startswith("Thinking:"):               # worked arithmetic keeps its own format
             out.append(hist + [("assistant", ans)])
         else:
             out.append(hist + [("assistant", plan(users, ans, prev, puzzle))])

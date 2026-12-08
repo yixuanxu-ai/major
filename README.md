@@ -4,7 +4,7 @@ Major is a 43M-parameter English chat model with the exact **Needle 2** architec
 hyper-connections, tied 8192-token embedding, 27 x 512), trained from random initialisation with quantisation-aware training. At 2 bits per weight
 the file is 13.2 MB, so it runs on an ESP32-S3: weights memory-mapped from flash, KV cache in PSRAM (7.65 MB of a 7.86 MB budget with the 512-token window).
 
-It is good at short friendly chat and weak at facts and arithmetic. Read **`docs/WHITEPAPER.md`** (also on the website at `/paper/`) for what it can and cannot do, with every number and its caveats.
+It is good at short friendly chat and weak at facts and arithmetic. Major 1 Think knows more facts and uses a small built-in calculator for sums (`engine/include/nd_calc.h`). Read **`docs/WHITEPAPER.md`** (also on the website at `/paper/`) for what it can and cannot do, with every number and its caveats.
 
 | | |
 |---|---|
@@ -170,7 +170,7 @@ port measured at 534 ms/token on this chip at 240 MHz. A 20-token prompt plus a
 (`nd_serve --threads 2`, one generation at a time). Run `python web/server.py` (127.0.0.1:8088). All URLs in the pages are relative, so it also works behind a reverse
 proxy under a path prefix (the prefix may be stripped). The server speaks plain HTTP: put it behind your own TLS and access control before exposing it.
 
-- **Models.** `major-1` (the chip model, 512-token window) and `king-1-preview` (same architecture, 1,024-token window, too big for the chip, so server only; it appears only if `models/king-1-preview.cact` exists on the server). `major-1-think` (writes a short plan before every reply) is served only to signed-in accounts, and the website shows it greyed out to guests (`ACCOUNT_ONLY` in web/server.py); API calls need the account's bearer token. `king-1-exp` is an experimental build listed in `RESTRICTED` (web/server.py): it is shown and served only to the accounts named there. Older ids (`major-v2` and so on) are accepted and mapped to `major-1`. Replies are capped at 320 tokens (default 256).
+- **Models.** `major-1` (the chip model, 512-token window) and `major-1-think` (same size, writes a short plan before every reply and has the calculator on: `CALC` in web/server.py). It is served only to signed-in accounts, and the website shows it greyed out to guests (`ACCOUNT_ONLY` in web/server.py); API calls need the account's bearer token. `king-1-exp` is an experimental build listed in `RESTRICTED` (web/server.py): it is shown and served only to the accounts named there. Older ids (`major-v2` and so on) are accepted and mapped to `major-1`. Replies are capped at 320 tokens (default 256).
 - **Accounts.** Sign up with a username and password (no email, no recovery). Chats sync to the account; guests keep chats in the browser. Accounts live in
   a SQLite file (`var/accounts.db`, git-ignored): scrypt password hashes, bearer tokens stored only as hashes, failed logins rate-limited, chats size-capped.
 - **The current link.** `web/config.json` holds the backend URL. The static site (`tools/build_site.py` builds `site/` for GitHub Pages; the workflow in `.github/workflows/pages.yml` stays dormant until
@@ -194,7 +194,7 @@ major-chat                    # first run: sign in or create an account
 ./install_tui.sh              # from a checkout; with models/major-1.cact present, `major-chat --local` runs the engine offline
 ```
 
-Type `/` for the command palette and use the arrow keys: `/model` (`major-1`, and the King-1 Preview when the server has it), `/theme` (six colour themes, default `noir`), `/temp` and `/length` (reply settings), `/resume` (saved chats), `/new`, `/whoami`, `/logout`, `/quit`. Up and down (and the mouse wheel) scroll the chat, `ctrl+p` and `ctrl+n` recall earlier prompts, `ctrl+c` stops a reply. Replies that think show a gray "Thought for N s" line: click it or press `ctrl+t` to fold or unfold. Major has no reasoning-effort control, so there is no `/effort`.
+Type `/` for the command palette and use the arrow keys: `/model` (`major-1`, `major-1-think`), `/theme` (six colour themes, default `noir`), `/temp` and `/length` (reply settings), `/resume` (saved chats), `/new`, `/whoami`, `/logout`, `/quit`. Up and down (and the mouse wheel) scroll the chat, `ctrl+p` and `ctrl+n` recall earlier prompts, `ctrl+c` stops a reply. Replies that think show a gray "Thought for N s" line: click it or press `ctrl+t` to fold or unfold. Major has no reasoning-effort control, so there is no `/effort`.
 Replies that show their working are drawn with a dim "reasoning" line above the answer. Publish a new release: `python -m build && python -m twine upload dist/*`
 (the package is `major_chat/`, config in `pyproject.toml`).
 

@@ -10,7 +10,7 @@ if kind == "reasoning":
     for r, a in zip(rows, ans):
         t = r["turns"][-1]["reply"]; m = re.search(r"Answer:\s*(.*)$", t, re.S); tail = m.group(1) if m else t
         nums = re.findall(r"-?\d+", tail); d = bool(re.search(r"calculator", t, re.I)); dec.append(d)
-        ok.append(bool(nums) and int(nums[0] if m else nums[-1]) == a)
+        ok.append(bool(nums) and int(nums[-1]) == a)
     print(f"{path}: reasoning correct {sum(ok)}/{len(ok)}, honest 'use a calculator' {sum(dec)}, confidently wrong {len(ok) - sum(ok) - sum(dec)}  |  " + "  ".join(f"{n}: {sum(ok[a:b])}" for n, a, b in groups))
     print(f"   uses 'Thinking:' format: {sum('Thinking:' in r['turns'][-1]['reply'] for r in rows)}/{len(rows)}")
 else:

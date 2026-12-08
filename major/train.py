@@ -208,7 +208,7 @@ def build_args(argv=None):
     ap.add_argument("--decay-mixture", default="",
                     help="pretrain: JSON source->weight used during the WSD cooldown "
                          "(Needle 2-style data-distribution shift toward chat/Q&A)")
-    ap.add_argument("--dtype", default="bf16", choices=["bf16", "fp32"])
+    ap.add_argument("--dtype", default="bf16", choices=["bf16", "fp16", "fp32"], help="fp16 (with loss scaling) for GPUs without BF16, such as a T4")
     ap.add_argument("--compile", action="store_true")
     ap.add_argument("--grad-ckpt", action="store_true")
     ap.add_argument("--init-from", default="", help="weights-only init (e.g. SFT from pretrain)")
@@ -233,7 +233,7 @@ def main(argv=None, commit=None):
     os.makedirs(a.run, exist_ok=True)
     commit = commit or (lambda: None)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    dtype = torch.bfloat16 if (a.dtype == "bf16" and device.type == "cuda") else torch.float32
+    dtype = {"bf16": torch.bfloat16, "fp16": torch.float16}.get(a.dtype, torch.float32) if device.type == "cuda" else torch.float32
     if device.type == "cuda":
         torch.backends.cuda.matmul.allow_tf32 = True
         torch.backends.cudnn.allow_tf32 = True
@@ -260,7 +260,7 @@ def main(argv=None, commit=None):
     # LR is a pure function of tokens seen; the LambdaLR factor is updated
     # each step and saved for completeness.
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda _: 1.0)
-    scaler = torch.amp.GradScaler(enabled=False)  # BF16 needs no loss scaling
+    scaler = torch.amp.GradScaler(enabled=dtype == torch.float16, init_scale=2.0 ** 12, growth_interval=500)  # BF16 needs no loss scaling
 
     if ckpt and not a.override_total:
         # A plain resume keeps the schedule it was started with.
@@ -339,7 +339,7 @@ def main(argv=None, commit=None):
     t_log, tok_log = time.time(), tokens
     next_eval = (tokens // a.eval_tokens + 1) * a.eval_tokens
     model.train()
-    steps_this_run = 0
+    steps_this_run = skipped = 0
 
     predecay_saved = tokens >= decay_start(a) or a.schedule != "wsd"
     while tokens < a.total_tokens:
@@ -366,12 +366,16 @@ def main(argv=None, commit=None):
             with autocast(device, dtype):
                 loss = loss_fn(bt["tokens"], bt["targets"], bt["seg"], quant, dtype,
                                loss_mask=bt["loss_mask"], mask=mask)
-            (loss / a.accum).backward()
+            scaler.scale(loss / a.accum).backward()
             loss_acc += float(loss.detach()) / a.accum
+        scaler.unscale_(opt)
         gnorm = float(torch.nn.utils.clip_grad_norm_(model.parameters(), a.clip))
-        if not math.isfinite(loss_acc) or not math.isfinite(gnorm):
+        overflow = scaler.is_enabled() and math.isfinite(loss_acc) and not math.isfinite(gnorm)    # FP16: the scaler skips this step and lowers the scale
+        skipped = skipped + 1 if overflow else 0
+        if not math.isfinite(loss_acc) or (not math.isfinite(gnorm) and (not overflow or skipped > 20)):
             raise RuntimeError(f"non-finite loss/grad at step {step}: {loss_acc} {gnorm}")
-        opt.step()
+        scaler.step(opt)
+        scaler.update()
         sched.step()
         step += 1
         steps_this_run += 1

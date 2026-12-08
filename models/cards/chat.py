@@ -8,7 +8,7 @@ import glob, os, re, sys
 import torch
 from major.cact import CactFile
 from major.model import Major
-from major.sample import STOP, SampleParams, Sampler
+from major.sample import STOP, SampleParams, Sampler, maths_ids, next_id, uncomma
 from major.tokenizer import Tokenizer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -18,22 +18,23 @@ LOOP = re.compile(r"(.{1,12}?)\1{11,}$", re.S)
 
 class Chat:
     def __init__(self, path=None, temperature=0.3, max_new=256, seed=1234567):
-        blob = CactFile(path or glob.glob(os.path.join(HERE, "*.cact"))[0])
+        path = path or glob.glob(os.path.join(HERE, "*.cact"))[0]
+        blob = CactFile(path)
         self.model = Major(blob.config()).eval()
         self.model.load_tensors(blob.named_tensors())      # the 2-bit weights, unpacked
         self.model.set_kv8(True)                           # int8 cache, as on the chip
         self.tok = Tokenizer(os.path.join(HERE, "tokenizer.model"))
-        self.params = SampleParams(temperature=temperature, max_new=max_new, seed=seed)
-        self.sampler, self.turns = Sampler(self.params), []
+        self.params = SampleParams(temperature=temperature, max_new=max_new, seed=seed, calc="think" in os.path.basename(path))      # Major 1 Think has a calculator for its sums
+        self.sampler, self.turns = Sampler(self.params, maths_ids(self.tok)), []
 
     @torch.no_grad()
     def say(self, text, show_plan=False):
         """One turn. Major 1 Think's plan is returned only with show_plan=True, and is never kept in the history."""
-        self.turns.append(("user", text))
+        self.turns.append(("user", uncomma(text) if self.params.calc else text))
         ids = self.tok.chat_prompt(self.turns)
-        self.sampler.hist, reply = list(ids), []
+        self.sampler.hist, reply, queue = list(ids), [], []
         for _ in range(self.params.max_new):
-            nid = self.sampler.sample(self.model(torch.tensor([ids]))[0, -1].numpy())
+            nid = next_id(self.sampler, self.tok, self.model(torch.tensor([ids]))[0, -1].numpy(), reply, queue)
             if nid in STOP:
                 break
             reply.append(nid); ids.append(nid); self.sampler.hist.append(nid)

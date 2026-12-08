@@ -361,13 +361,13 @@ bench_image = (
 
 
 @app.function(image=bench_image, volumes={"/vol": VOL}, gpu="L4", timeout=3 * 3600)
-def lm_bench(hf: str, majors: str, tasks: str, gpu: str = "L4"):
+def lm_bench(hf: str, majors: str, tasks: str, gpu: str = "L4", out: str = "results"):
     """hf: comma list of HF ids. majors: comma list name=/vol/runs/.../ckpt.pt. Writes /vol/runs/bench/results.json."""
     import subprocess
     t0 = time.time()
     VOL.reload()
     os.makedirs("/vol/runs/bench", exist_ok=True)
-    cmd = ["python", "/root/tools/bench_lm.py", "--tasks", tasks, "--out", "/vol/runs/bench/results.json", "--bs", "64"]
+    cmd = ["python", "/root/tools/bench_lm.py", "--tasks", tasks, "--out", f"/vol/runs/bench/{out}.json", "--bs", "64"]
     for m in filter(None, hf.split(",")):
         cmd += ["--hf", m]
     for m in filter(None, majors.split(",")):
@@ -381,7 +381,7 @@ def lm_bench(hf: str, majors: str, tasks: str, gpu: str = "L4"):
 @app.local_entrypoint()
 def bench_models(hf: str = "openai-community/gpt2,EleutherAI/pythia-160m,HuggingFaceTB/SmolLM2-135M,LiquidAI/LFM2-350M,Qwen/Qwen2.5-0.5B",
                  majors: str = "major-base=/vol/runs/m45_pt3/latest.pt,major-v2=/vol/runs/m45_sft2/latest.pt,major-v4=/vol/runs/m45_sft5a/latest.pt",
-                 tasks: str = "arc_easy,arc_challenge,piqa,hellaswag"):
-    r = lm_bench.remote(hf, majors, tasks)
+                 tasks: str = "arc_easy,arc_challenge,piqa,hellaswag", out: str = "results", timeout_h: float = 3):
+    r = lm_bench.with_options(timeout=int(timeout_h * 3600)).remote(hf, majors, tasks, "L4", out)
     _ledger({"kind": "bench", "gpu": "L4", **r})
     print(json.dumps(r, indent=1))
