@@ -24,7 +24,7 @@ class Chat:
         self.model.load_tensors(blob.named_tensors())      # the 2-bit weights, unpacked
         self.model.set_kv8(True)                           # int8 cache, as on the chip
         self.tok = Tokenizer(os.path.join(HERE, "tokenizer.model"))
-        self.params = SampleParams(temperature=temperature, max_new=max_new, seed=seed, calc="think" in os.path.basename(path))      # Major 1 Think has a calculator for its sums
+        self.params = SampleParams(temperature=temperature, max_new=max_new, seed=seed, calc=any(x in os.path.basename(path) for x in ("think", "flash")))      # these models have a calculator for their sums
         self.sampler, self.turns = Sampler(self.params, maths_ids(self.tok)), []
 
     @torch.no_grad()

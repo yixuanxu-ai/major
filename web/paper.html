@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>if (!location.pathname.endsWith('/')) location.replace(location.pathname + '/' + location.search + location.hash)</script>
-<title>Major 1: white paper</title><meta name="theme-color" content="#000000">
+<title>Major: white paper</title><meta name="theme-color" content="#000000">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml"><script src="../js/theme.js"></script><link rel="stylesheet" href="../css/landing.css"><link rel="stylesheet" href="../css/paper.css"><link rel="stylesheet" href="../css/soft.css"></head>
 <body>
 <header class="nav"><div class="wrap"><a href="../" aria-label="Major"><img src="../assets/logo/wordmark-major-white.svg" alt="Major"></a>
@@ -252,7 +252,7 @@ Answer: 763 plus 918 is 1681.
 <td>One-step maths, in wording absent from training (155)</td>
 <td>14</td>
 <td>18</td>
-<td><strong>126</strong></td>
+<td><strong>130</strong></td>
 </tr>
 <tr>
 <td>Sums with three-digit numbers (42)</td>
@@ -305,9 +305,78 @@ Answer: 763 plus 918 is 1681.
 - Conversation is slightly lower than in the first release. The gap is within what chance could explain, but we do not claim an improvement.
 - Questioning a correct sum ("are you sure?") usually makes it start a different one.
 - The tests are our own, small and automatic, and no blind read was done.</p>
+<h3>Major 1 Flash: the same lessons without the plan (E24, E25)</h3>
+<p>On 9 December 2026 new weights replaced Major 1 under the name <strong>Major 1 Flash</strong>. In the sections above, "Major 1" means the first release. Flash has the facts, follow-ups and calculator of the second Think, and answers without a plan; only sums show their working.</p>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>First Major 1</th>
+<th><strong>Major 1 Flash</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One-step maths, in wording absent from training (155)</td>
+<td>14</td>
+<td><strong>142</strong></td>
+</tr>
+<tr>
+<td>Sums with three-digit numbers (42)</td>
+<td>not run</td>
+<td>42</td>
+</tr>
+<tr>
+<td>Problems with several steps (40)</td>
+<td>not run</td>
+<td>14</td>
+</tr>
+<tr>
+<td>Facts from training, asked in new words (225)</td>
+<td>10%</td>
+<td><strong>78%</strong></td>
+</tr>
+<tr>
+<td>Facts absent from training (45)</td>
+<td>not run</td>
+<td>3</td>
+</tr>
+<tr>
+<td>Short fact follow-ups (39)</td>
+<td>7</td>
+<td><strong>32</strong></td>
+</tr>
+<tr>
+<td>Conversation checks (160)</td>
+<td>32%</td>
+<td><strong>51%</strong></td>
+</tr>
+<tr>
+<td>Long recall (60)</td>
+<td>52</td>
+<td>54</td>
+</tr>
+<tr>
+<td>Its own name, asked in different ways (30)</td>
+<td>21</td>
+<td><strong>27</strong></td>
+</tr>
+<tr>
+<td>Ordinary reply to an ordinary message after a sum (12)</td>
+<td>12</td>
+<td>12</td>
+</tr>
+</tbody>
+</table>
+<p><strong>What went wrong on the way.</strong> Each of these came from the data we had made, and real chats found most of them.
+- 98% of the training chats with a long history ended in a question about something the user had said. In any long chat the model then "remembered" things nobody had told it ("You said you live in Antarctica"). Long chats that end in ordinary messages fixed most of it.
+- After a sum, the only messages it had seen that were not maths were doubts, so "thanks!" got "I worked it out again".
+- The first fix had too many examples of "you haven't told me yet", and long recall fell from 49 to 34 of 60. That build was not released.
+- It sometimes added a digit while repeating a result ("5 plus 6 is 110"), in 3 of 150 easy sums, and 5 of 150 for Major 1 Think. The engine now prevents this for both. Flash gets 146 of the 150 right.</p>
+<p><strong>How to read this.</strong> Flash is an equal blend of the weights of two runs. We tried two blends and kept the one that did better on some of these tests, so the scores may be slightly flattering. Asked for a name it was never given, it gets it wrong in 4 of 10 cases, usually by making one up. Chats longer than the 512-token window are still worse.</p>
 <h2>6. Benchmarks against other small models</h2>
 <p><img alt="Major 1 and Major 1 Think against small open models on four zero-shot benchmarks" src="../assets/benchmarks.png" /></p>
-<p>We scored Major and five small open models with one protocol: zero-shot multiple choice, each answer scored by its log-likelihood after the question, normalised by length (<code>acc_norm</code>), on the <strong>full</strong> test sets (ARC-Easy 2,376, ARC-Challenge 1,172, PIQA 1,838, HellaSwag 10,042). The same code ran on every model. Major was scored with its deployed numerics (2-bit weights, int8 KV cache). Both Major rows were measured on 8 December 2026 with the released weights; the other models were measured two days earlier with the same code. The calculator plays no part here. We checked the harness on GPT-2 and SmolLM2-135M, whose numbers match the published ones to within a point or so.</p>
+<p>We scored Major and five small open models with one protocol: zero-shot multiple choice, each answer scored by its log-likelihood after the question, normalised by length (<code>acc_norm</code>), on the <strong>full</strong> test sets (ARC-Easy 2,376, ARC-Challenge 1,172, PIQA 1,838, HellaSwag 10,042). The same code ran on every model. Major was scored with its deployed numerics (2-bit weights, int8 KV cache). Both Major rows were measured on 8 December 2026 with the weights released at that time. Major 1 Flash came a day later and was not benchmarked; the other models were measured two days earlier with the same code. The calculator plays no part here. We checked the harness on GPT-2 and SmolLM2-135M, whose numbers match the published ones to within a point or so.</p>
 <table>
 <thead>
 <tr>
@@ -410,7 +479,8 @@ Answer: 763 plus 918 is 1681.
 <li><strong>Interfaces.</strong> A website (landing page, chat, API page and this paper), a full-screen terminal chat (<code>major-chat</code>: command palette, themes, arrow-key menus) and an OpenAI-compatible API. Accounts (username and password, no email) save chats across devices; the terminal chat requires an account, the website allows guests.</li>
 </ul>
 <h2>8. Cost</h2>
-<p>About US$31 in all, from the provider's bill. The main pretraining run (1.1B tokens, 2 h 08 min on an H100) cost US$9.15; each SFT cost US$0.16 to 0.70; the benchmark run on a GPU about US$2. GPU benchmarks early on cost US$1.48 and paid for themselves: removing graph breaks cut the cost per billion tokens from 31 to 7.4 dollars. Major 1 Think cost US$3.89, including US$0.57 for the teacher's conversations and US$1.22 lost to two failed launches: a crash that was retried seven times, and a time limit that expired during compilation. The work of 8 December cost US$1.97: the second Major 1 Think and its failed first attempt at larger sums, the same tuning for Major 1 (not released yet), and US$0.27 for new benchmark runs. The fact training before it ran on a free Colab GPU.</p>
+<p>About US$31 in all, from the provider's bill. The main pretraining run (1.1B tokens, 2 h 08 min on an H100) cost US$9.15; each SFT cost US$0.16 to 0.70; the benchmark run on a GPU about US$2. GPU benchmarks early on cost US$1.48 and paid for themselves: removing graph breaks cut the cost per billion tokens from 31 to 7.4 dollars. Major 1 Think cost US$3.89, including US$0.57 for the teacher's conversations and US$1.22 lost to two failed launches: a crash that was retried seven times, and a time limit that expired during compilation. The work of 8 December cost US$1.97: the second Major 1 Think and its failed first attempt at larger sums, the same tuning for Major 1, and US$0.27 for new benchmark runs. The fact training before it ran on a free Colab GPU.</p>
+<p>Major 1 Flash cost US$0.22 more, on 9 December.</p>
 <h2>9. Limitations</h2>
 <ul>
 <li><strong>Neither model understands serious or distressing messages, and replies to them can be badly wrong. Do not rely on either for support, safety or medical questions.</strong></li>
@@ -433,5 +503,5 @@ Answer: 763 plus 918 is 1681.
 </ol>
 <h2>Reproducing</h2>
 <p><code>docs/NOTES.md</code> (sources and choices), <code>docs/EXPERIMENTS.md</code> (every run), <code>evals/</code> (prompts, tests, grades, replies), <code>tools/</code> (data builders, tests, benchmark and chart scripts). The weights are on Hugging Face: <a href="https://huggingface.co/theguywhosucks/major-1">Major 1</a> and <a href="https://huggingface.co/theguywhosucks/major-1-think">Major 1 Think</a>. They also come as GGUF, which no released llama.cpp or Ollama can run, because neither supports the architecture.</p></main>
-<div class="wrap"><footer><span>Major 1 is an AI and can make mistakes.</span><span>Technical report</span></footer></div>
+<div class="wrap"><footer><span>Major is an AI and can make mistakes.</span><span>Technical report</span></footer></div>
 </body></html>

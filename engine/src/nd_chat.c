@@ -20,7 +20,7 @@ void nd_chat_default_params(nd_chat_params *p)
     p->rep_window  = 64;
     p->max_new     = 96;
     p->seed        = 1234567u;
-    p->calc        = 0;        /* on only for models trained with it (Major 1 Think, December 2026) */
+    p->calc        = 0;        /* on only for models trained with it (Major 1 Flash and Think, December 2026) */
 }
 
 uint32_t nd_xorshift32(uint32_t *s)
@@ -210,6 +210,7 @@ int nd_chat_turn(nd_chat *c, const char *user, char *out, size_t cap,
     int      n, i, gen = 0, qi = 0, qn = 0;
     char     tail[64];                             /* the last bytes written, for nd_calc */
     size_t   nt = 0;
+    char     last[32] = "";                        /* the calculator's last result in this reply */
     const float *lg = NULL;
 
     if (!m->tok_ready)
@@ -261,7 +262,8 @@ int nd_chat_turn(nd_chat *c, const char *user, char *out, size_t cap,
         if (!given && qn) {                        /* its result is complete: no more digits */
             no_digit(m, (float *)lg);
             qi = qn = 0;
-        }
+        } else if (!given && last[0] && nd_calc_said(out, olen, last))
+            no_digit(m, (float *)lg);
         id = given ? c->ids[qi++] : nd_chat_sample(c, (float *)lg, m->vocab);
         char     piece[64];
         int      pl;
@@ -278,6 +280,7 @@ int nd_chat_turn(nd_chat *c, const char *user, char *out, size_t cap,
                 char res[32];
                 int  rl = nd_calc(tail, nt, res, sizeof(res));
                 qi = 0;
+                if (rl) memcpy(last, res, (size_t)rl + 1);
                 qn = rl ? nd_tok_encode_ex(tok, res, (size_t)rl, c->ids, c->ids_cap, 0) : 0;
             }
             if (emit)

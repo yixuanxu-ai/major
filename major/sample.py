@@ -92,9 +92,19 @@ def calc(text: str) -> str:
     return " " + ("-" if r < 0 else "") + str(w) + (f".{c:02d}".rstrip("0") if c else "")
 
 
+def said(text: str, res: str) -> bool:
+    """The answer has just repeated the calculator's last result, and another digit would spoil it (nd_calc_said)."""
+    r = res.lstrip(" -")
+    if not re.fullmatch("[0-9]+", r) or len(text) <= len(r) or "Answer:" not in text or re.search(rf"(?<![0-9.]){r}[0-9]", text):
+        return False
+    return bool(re.search(rf"(?<![0-9.]){r}\Z", text)) and text.index("Answer:") + len(r) <= len(text)
+
+
 def next_id(s: "Sampler", tok: Tokenizer, logits, reply: list, queue: list) -> int:
     """The calculator's next digit if it is writing a result, otherwise a sampled token. Appends to nothing; `queue` belongs to the reply."""
-    if not queue and s.after_calc:                             # its result is complete: no more digits
+    if not reply:
+        s.last = ""
+    if not queue and (s.after_calc or s.last and said(tok.decode(reply), s.last)):      # its result is complete: no more digits
         logits = logits.copy()
         logits[[i for i in range(FIRST_TEXT_ID, len(logits)) if tok.sp.IdToPiece(i)[0] in "0123456789"]] = -1e30
         s.after_calc = False
@@ -102,6 +112,7 @@ def next_id(s: "Sampler", tok: Tokenizer, logits, reply: list, queue: list) -> i
         r = calc(tok.decode(reply))
         if r:
             queue += _encode_no_dummy(tok, r)
+            s.last = r
     if not queue:
         return s.sample(logits)
     s.after_calc = len(queue) == 1
@@ -120,6 +131,7 @@ class Sampler:
         self.rng = p.seed or 1
         self.hist: list[int] = []
         self.after_calc = False
+        self.last = ""                                      # the calculator's last result in this reply
 
     def sample(self, logits: np.ndarray) -> int:
         p = self.p

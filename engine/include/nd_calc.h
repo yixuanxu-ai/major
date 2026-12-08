@@ -133,4 +133,33 @@ static size_t nd_calc_uncomma(char *s, size_t n)
 #undef ND_DIG
     return o;
 }
+
+/* 1 when the answer has just repeated the calculator's last result (res) and
+ * another digit would spoil it ("5 plus 6 is 11" -> "110"). s[0..n) is the
+ * reply so far. A longer number in the working that starts with the same
+ * digits may still be copied. Mirrored by said() in major/sample.py. */
+static int nd_calc_said(const char *s, size_t n, const char *res)
+{
+    static const char A[] = "Answer:";
+    size_t i, k, l = 0, after = 0;
+    while (*res == ' ' || *res == '-') res++;
+    while (res[l] >= '0' && res[l] <= '9') l++;
+    if (!l || res[l] || n <= l)
+        return 0;
+#define ND_AT(p) ((p) == 0 || !((s[(p) - 1] >= '0' && s[(p) - 1] <= '9') || s[(p) - 1] == '.'))
+    for (i = 0; i + l <= n; i++) {
+        for (k = 0; k < sizeof(A) - 1 && i + k < n && s[i + k] == A[k]; k++) { }
+        if (k == sizeof(A) - 1)
+            after = 1;
+        for (k = 0; k < l && s[i + k] == res[k]; k++) { }
+        if (k < l || !ND_AT(i))
+            continue;
+        if (i + l == n)
+            return (int)after;
+        if (s[i + l] >= '0' && s[i + l] <= '9')
+            return 0;
+    }
+#undef ND_AT
+    return 0;
+}
 #endif /* ND_CALC_H */

@@ -9,7 +9,8 @@ import server  # noqa: E402
 
 async def main(model, prompts, out, max_new):
     server.MODELS["eval"] = model
-    server.PLANNED.add("eval")
+    if not os.environ.get("RAW"):                              # RAW=1 for Major 1: the server leaves its working in the history
+        server.PLANNED.add("eval")
     if not os.environ.get("NO_CALC"):                          # NO_CALC=1 for models trained before E23
         server.CALC.add("eval")
     rows = []

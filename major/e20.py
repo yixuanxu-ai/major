@@ -258,7 +258,7 @@ def held():
     global _HELD
     if _HELD is None:
         E = lambda f: os.path.join(ROOT, "evals", f)
-        ex = {norm(t) for f in ("battery_attractor.txt", "e20_test.txt", "e21_test.txt", "e22_test.txt", "e24_test.txt", "prompts_100.txt", "prompts_v3.txt") for l in open(E(f)) if l.strip() and not l.startswith("#") for t in l.strip().split("||")}
+        ex = {norm(t) for f in ("battery_attractor.txt", "e20_test.txt", "e21_test.txt", "e22_test.txt", "e24_test.txt", "e25_test.txt", "e25b_test.txt", "prompts_100.txt", "prompts_v3.txt") for l in open(E(f)) if l.strip() and not l.startswith("#") for t in l.strip().split("||")}
         meta, prompts = json.load(open(E("king_test.json"))), [l.rstrip("\n") for l in open(E("king_test.txt"))]
         ex |= {norm(t) for p, m in zip(prompts, meta) if m["cat"] != "fact_heldout" for t in p.split("||")[-1:]}
         ex |= {norm(l.split("||")[0]) for l in open(E("longrecall_test.txt"))}                       # the facts users state; the questions are generic

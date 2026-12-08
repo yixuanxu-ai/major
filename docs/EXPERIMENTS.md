@@ -555,7 +555,20 @@ So the real gain came from E17c and the E18 distillation; the E19 rise from 62% 
 ## E24: several steps, prices and "are you sure?" (Major 1, T4, $0.13; not released)
 - Same recipe as E23 from E21 Major 1, 8M tokens, plus problems of two to five steps, prices with cents and change, and answers that are questioned and checked again.
 - Several-step test (40, situations and wording absent from training): 12, against 2 for E23 Think. One-step maths 131 of 155. The steps are often right and one number is copied wrong (13.5 as 13).
+- Against E21 Major 1: conversation 65 -> 76 of 160, trained facts 72% -> 74%, fact follow-ups 29 -> 32 of 39, three-digit sums 34 of 42, recall 51 -> 49 of 60, **own name 7 -> 4 of 10**. Test build only; the name has to be fixed before a release.
 
 ## Benchmarks repeated (L4, $0.27)
 - Public Major 1 (E16 weights): ARC-E 35.4, ARC-C 22.8, PIQA 56.8, HellaSwag 28.8, mean 35.9. Major 1 Think (E23): 34.6, 24.4, 56.7, 28.6, mean 36.1. No measurable change from tuning. E24 Major 1 ran out of time on HellaSwag; its other three are 36.8, 22.4, 57.6.
 - **Spend, from the Modal bill:** Major total $31.12, of which $1.97 on 8 December.
+
+## E25: Major 1 Flash (T4, two runs, $0.22; released 2026-12-09 in place of Major 1)
+- Problems in E24 Major 1, mostly from a real chat: it answered "what's your name" as if it were "what's my name"; "I get something else" leaked into ordinary sums; after a sum, ordinary messages got the sum again (5 of 12 right, the first Major 1 gets 12); story problems swapped the person's name; in long chats it recalled facts nobody had given.
+- Causes, all in our data: role play that claims other names; doubt was the only non-maths message after a sum; 20 names in all story problems; 98% of chats with 350+ tokens of history ended in a recall question.
+- `major/e25.py`, `tools/build_e25.py`: matched "your name" / "my name" chats, ordinary messages after sums, sums in mid-chat, about 200 names, "who is X?" and "are you ok?", long chats that end in ordinary messages. Pass marks were written before training.
+- Run 1 (8M tokens from E24): own name 15 -> 28 of 30, but **recall 49 -> 34 of 60**. 37% of the short chats that asked for a fact said "you haven't told me". Not released.
+- Run 2 (7M tokens from run 1, plus 9,000 recall examples with many more values; the test's facts are not in them): recall 56, conversation 86 of 160, but trained facts 171 -> 156 of 225, below the mark of 160.
+- Released: the equal average of the weights of runs 1 and 2. Two blends (0.5, 0.7) were tried and compared on the name, mid-chat, recall, facts and conversation tests, so those scores may be slightly flattering.
+- Flash: maths 142 of 155, three-digit sums 42 of 42, several steps 14 of 40, follow-ups 32 of 39, trained facts 175 of 225, conversation 81 of 160, recall 54 of 60, own name 27 of 30. One mark missed: says it doesn't know a name it was never given, 6 of 10 (mark 7; E24 1, first Major 1 0).
+- `tools/eval_full.py`, 14 checks at 0 / 30 / 60 / 85 / 96 / 114% of the window: E24 14, 13, 12, 8, 11, 6; Flash 14, 13, 12, 14, 12, 12.
+- Engine: `nd_calc_said` stops a digit being added when the answer repeats the result ("5 plus 6 is 110"). Easy sums lost that way: Flash 3 -> 0 of 150, Think 5 -> 0. Think's maths score 126 -> 130 with the same weights.
+- Export: parity ok, greedy 10/10, PSRAM peak 7.65 MB. Firmware builds; not run on a board.

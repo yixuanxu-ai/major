@@ -14,7 +14,7 @@ tags: [chat, tiny, esp32, microcontroller, 2-bit]
 
 # Major 1 Think
 
-[Major 1](https://huggingface.co/theguywhosucks/major-1), tuned to write a short plan before every reply. It is the same size, it stays on topic more often, and it can do a bit of maths.
+[Major 1](https://huggingface.co/theguywhosucks/major-1) (now Major 1 Flash), tuned to write a short plan before every reply. It is the same size, it stays on topic more often, and it can do a bit of maths.
 
 **Updated 8 December 2026:** more facts, short follow-up questions, and a calculator for sums. The first release is in this repository's [history](https://huggingface.co/theguywhosucks/major-1-think/commits/main).
 
@@ -92,9 +92,9 @@ print(c.say("hi there"))
 
 ## Results
 
-| Test | Major 1 | Think, first release | **Think, now** |
+| Test | First Major 1 | Think, first release | **Think, now** |
 |---|---|---|---|
-| One-step maths, worded in new ways (155) | 14 | 18 | **126** |
+| One-step maths, worded in new ways (155) | 14 | 18 | **130** |
 | Facts it was taught, asked in new ways (225) | 10% | 12% | **80%** |
 | Short follow-ups, such as "What about Germany?" (39) | 7 | 0 | **27** |
 | Remembers a fact after 1 to 9 other questions (60) | 52 | 56 | 58 |

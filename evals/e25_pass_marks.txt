@@ -1,0 +1,6 @@
+Set before training (E25, Major 1 Flash; 8M tokens, T4). Exp = E24, public = E16. Noise at temperature 0.3 is a few points per test.
+Fixes: e25 own name >= 26/30 (Exp 15, public 21); says it doesn't know yours >= 7/10; remembers yours >= 8/10. Old name test >= 8/10 (public 8, Exp 4).
+       e25b ordinary reply after a sum >= 10/12 (Exp 5, public 12); mid-chat sums >= 10/12 (Exp 11); doubt leaks <= 1/32 (Exp 5).
+       eval_full: at 400+ tokens no invented memories, and within 2 of the score for an empty chat.
+Nothing lost: one-step maths >= 126/155 (Exp 131); follow-ups >= 29/39 (Exp 32); trained facts >= 160/225 (Exp 166); conversation >= 72/160 (Exp 76); recall >= 49/60 (Exp 49, public 52; aim 52); three-digit sums >= 32/42 (Exp 34); several steps >= 10/40 (Exp 12).
+E25b: same gates, unchanged. Starts from E25.

@@ -148,7 +148,7 @@ The model writes `763 + 918 =`, the engine fills in `1681`, and the model contin
 
 | Test | Major 1 | First Think | **Second Think** |
 |---|---|---|---|
-| One-step maths, in wording absent from training (155) | 14 | 18 | **126** |
+| One-step maths, in wording absent from training (155) | 14 | 18 | **130** |
 | Sums with three-digit numbers (42) | not run | not run | **40** |
 | Problems with several steps (40) | not run | not run | 2 |
 | Facts from training, asked in new words (225) | 10% | 12% | **80%** |
@@ -165,11 +165,36 @@ The model writes `763 + 918 =`, the engine fills in `1681`, and the model contin
 - Questioning a correct sum ("are you sure?") usually makes it start a different one.
 - The tests are our own, small and automatic, and no blind read was done.
 
+### Major 1 Flash: the same lessons without the plan (E24, E25)
+
+On 9 December 2026 new weights replaced Major 1 under the name **Major 1 Flash**. In the sections above, "Major 1" means the first release. Flash has the facts, follow-ups and calculator of the second Think, and answers without a plan; only sums show their working.
+
+| Test | First Major 1 | **Major 1 Flash** |
+|---|---|---|
+| One-step maths, in wording absent from training (155) | 14 | **142** |
+| Sums with three-digit numbers (42) | not run | 42 |
+| Problems with several steps (40) | not run | 14 |
+| Facts from training, asked in new words (225) | 10% | **78%** |
+| Facts absent from training (45) | not run | 3 |
+| Short fact follow-ups (39) | 7 | **32** |
+| Conversation checks (160) | 32% | **51%** |
+| Long recall (60) | 52 | 54 |
+| Its own name, asked in different ways (30) | 21 | **27** |
+| Ordinary reply to an ordinary message after a sum (12) | 12 | 12 |
+
+**What went wrong on the way.** Each of these came from the data we had made, and real chats found most of them.
+- 98% of the training chats with a long history ended in a question about something the user had said. In any long chat the model then "remembered" things nobody had told it ("You said you live in Antarctica"). Long chats that end in ordinary messages fixed most of it.
+- After a sum, the only messages it had seen that were not maths were doubts, so "thanks!" got "I worked it out again".
+- The first fix had too many examples of "you haven't told me yet", and long recall fell from 49 to 34 of 60. That build was not released.
+- It sometimes added a digit while repeating a result ("5 plus 6 is 110"), in 3 of 150 easy sums, and 5 of 150 for Major 1 Think. The engine now prevents this for both. Flash gets 146 of the 150 right.
+
+**How to read this.** Flash is an equal blend of the weights of two runs. We tried two blends and kept the one that did better on some of these tests, so the scores may be slightly flattering. Asked for a name it was never given, it gets it wrong in 4 of 10 cases, usually by making one up. Chats longer than the 512-token window are still worse.
+
 ## 6. Benchmarks against other small models
 
 ![Major 1 and Major 1 Think against small open models on four zero-shot benchmarks](benchmarks.png)
 
-We scored Major and five small open models with one protocol: zero-shot multiple choice, each answer scored by its log-likelihood after the question, normalised by length (`acc_norm`), on the **full** test sets (ARC-Easy 2,376, ARC-Challenge 1,172, PIQA 1,838, HellaSwag 10,042). The same code ran on every model. Major was scored with its deployed numerics (2-bit weights, int8 KV cache). Both Major rows were measured on 8 December 2026 with the released weights; the other models were measured two days earlier with the same code. The calculator plays no part here. We checked the harness on GPT-2 and SmolLM2-135M, whose numbers match the published ones to within a point or so.
+We scored Major and five small open models with one protocol: zero-shot multiple choice, each answer scored by its log-likelihood after the question, normalised by length (`acc_norm`), on the **full** test sets (ARC-Easy 2,376, ARC-Challenge 1,172, PIQA 1,838, HellaSwag 10,042). The same code ran on every model. Major was scored with its deployed numerics (2-bit weights, int8 KV cache). Both Major rows were measured on 8 December 2026 with the weights released at that time. Major 1 Flash came a day later and was not benchmarked; the other models were measured two days earlier with the same code. The calculator plays no part here. We checked the harness on GPT-2 and SmolLM2-135M, whose numbers match the published ones to within a point or so.
 
 | Model | Params | ARC-E | ARC-C | PIQA | HellaSwag | Mean |
 |---|---|---|---|---|---|---|
@@ -201,7 +226,9 @@ Gemma 3 270M is not in the table because we did not run it. Google publishes 57.
 
 ## 8. Cost
 
-About US$31 in all, from the provider's bill. The main pretraining run (1.1B tokens, 2 h 08 min on an H100) cost US$9.15; each SFT cost US$0.16 to 0.70; the benchmark run on a GPU about US$2. GPU benchmarks early on cost US$1.48 and paid for themselves: removing graph breaks cut the cost per billion tokens from 31 to 7.4 dollars. Major 1 Think cost US$3.89, including US$0.57 for the teacher's conversations and US$1.22 lost to two failed launches: a crash that was retried seven times, and a time limit that expired during compilation. The work of 8 December cost US$1.97: the second Major 1 Think and its failed first attempt at larger sums, the same tuning for Major 1 (not released yet), and US$0.27 for new benchmark runs. The fact training before it ran on a free Colab GPU.
+About US$31 in all, from the provider's bill. The main pretraining run (1.1B tokens, 2 h 08 min on an H100) cost US$9.15; each SFT cost US$0.16 to 0.70; the benchmark run on a GPU about US$2. GPU benchmarks early on cost US$1.48 and paid for themselves: removing graph breaks cut the cost per billion tokens from 31 to 7.4 dollars. Major 1 Think cost US$3.89, including US$0.57 for the teacher's conversations and US$1.22 lost to two failed launches: a crash that was retried seven times, and a time limit that expired during compilation. The work of 8 December cost US$1.97: the second Major 1 Think and its failed first attempt at larger sums, the same tuning for Major 1, and US$0.27 for new benchmark runs. The fact training before it ran on a free Colab GPU.
+
+Major 1 Flash cost US$0.22 more, on 9 December.
 
 ## 9. Limitations
 

@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>if (!location.pathname.endsWith('/')) location.replace(location.pathname + '/' + location.search + location.hash)</script>
-<title>Major 1 API</title><meta name="theme-color" content="#000000">
+<title>Major API</title><meta name="theme-color" content="#000000">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml"><script src="../js/theme.js"></script><link rel="stylesheet" href="../css/landing.css"><link rel="stylesheet" href="../css/paper.css"><link rel="stylesheet" href="../css/soft.css"></head>
 <body>
 <header class="nav"><div class="wrap"><a href="../" aria-label="Major"><img src="../assets/logo/wordmark-major-white.svg" alt="Major"></a>
 <nav class="links"><a href="../#specs">Specs</a><a href="../#how">How it works</a><a href="./" class="on">API</a><a href="../paper/">Paper</a><a class="btn" href="../chat/">Open chat</a></nav></div></header>
 <main class="wrap paper">
 <h1>API</h1>
-<p>Major 1 speaks the OpenAI chat-completions format, so most clients work by changing the base URL. It is stateless: send the whole conversation each time. There is no key because the server is only reachable on the tailnet. One reply is generated at a time, and a busy server answers <code>429</code>.</p>
+<p>Major speaks the OpenAI chat-completions format, so most clients work by changing the base URL. It is stateless: send the whole conversation each time. There is no key because the server is only reachable on the tailnet. One reply is generated at a time, and a busy server answers <code>429</code>.</p>
 <p>Base URL: <code id="base"></code></p>
 <h2>Chat</h2>
 <p><code>POST /api/v1/chat/completions</code></p>
@@ -32,7 +32,7 @@
 <li>Speed is about 30 to 50 tokens per second on the host CPU.</li>
 <li>Requests are queued one at a time. More than four waiting returns <code>429</code>.</li></ul>
 </main>
-<div class="wrap"><footer><span>Major 1 is an AI and can make mistakes.</span><span>OpenAI-compatible</span></footer></div>
+<div class="wrap"><footer><span>Major is an AI and can make mistakes.</span><span>OpenAI-compatible</span></footer></div>
 <script type="module">
 const cfg = await fetch("../config.json").then((r) => r.json()).catch(() => ({}));
 const hosted = location.hostname.endsWith("github.io") && cfg.api_base;     // static copy: the backend is the current link

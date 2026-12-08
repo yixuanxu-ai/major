@@ -119,7 +119,7 @@ class LocalEngine:
 
     def __init__(self, engine, model, temp, max_new, history):
         self.sig = (temp, max_new)
-        cmd = [engine, model, "--temp", str(temp), "--max-new", str(max_new)] + (["--threads", "2"] if engine.endswith("nd_serve") else [])
+        cmd = [engine, model, "--temp", str(temp), "--max-new", str(max_new), "--calc", "1"] + (["--threads", "2"] if engine.endswith("nd_serve") else [])
         self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0)
         self._until_prompt()
         for u, a in history:

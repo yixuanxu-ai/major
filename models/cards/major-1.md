@@ -12,9 +12,18 @@ tags: [chat, tiny, esp32, microcontroller, 2-bit]
   <a href="https://github.com/yixuanxu-ai/major"><img src="button-github.png" alt="GitHub" width="150" style="margin: 0;"></a>
 </div>
 
-# Major 1
+# Major 1 Flash
 
-A chat model small enough for a microcontroller. Good at short, friendly conversation. For better conversations at the same size, see [Major 1 Think](https://huggingface.co/theguywhosucks/major-1-think).
+A chat model small enough for a microcontroller. It answers straight away, knows some everyday facts, and uses a small calculator for sums. [Major 1 Think](https://huggingface.co/theguywhosucks/major-1-think) is the same size and writes a short plan before every reply.
+
+**9 December 2026: Major 1 is now Major 1 Flash**, with new weights. The first Major 1 is in this repository's [history](https://huggingface.co/theguywhosucks/major-1/commits/main).
+
+For a sum it writes the working, the program running it fills in the result, and it says the answer:
+
+```
+Thinking: 763 + 918 = 1681
+Answer: 763 plus 918 is 1681.
+```
 
 | | |
 |---|---|
@@ -29,8 +38,8 @@ A chat model small enough for a microcontroller. Good at short, friendly convers
 
 | File | Size | What it is |
 |---|---|---|
-| `major-1.cact` | 13.2 MB | the real model: 2-bit weights and the tokenizer in one file |
-| `major-1.gguf` | 86.9 MB | the same weights unpacked to FP16, for conversion and research |
+| `major-1-flash.cact` | 13.2 MB | the real model: 2-bit weights and the tokenizer in one file |
+| `major-1-flash.gguf` | 86.9 MB | the same weights unpacked to FP16, for conversion and research |
 | `chat.py`, `major/`, `tokenizer.model` | | run it in Python |
 
 **The GGUF does not run in Ollama, LM Studio or llama.cpp.** None of them supports this architecture yet, and they stop with `unknown model architecture: 'needle2'`. Use the `.cact` file.
@@ -41,12 +50,14 @@ A chat model small enough for a microcontroller. Good at short, friendly convers
 
 ```bash
 pip install huggingface_hub
-hf download theguywhosucks/major-1 major-1.cact --local-dir .
+hf download theguywhosucks/major-1 major-1-flash.cact --local-dir .
 git clone https://github.com/yixuanxu-ai/major
 cd major
 cmake -S host -B build/host -DCMAKE_BUILD_TYPE=Release && cmake --build build/host -j
-./build/host/nd_chat ../major-1.cact --temp 0.3
+./build/host/nd_chat ../major-1-flash.cact --temp 0.3 --calc 1
 ```
+
+**Keep `--calc 1`.** It turns on the calculator this model was trained with. If you cloned the code before 9 December, run `git pull` and build again.
 
 **Python (simple, but slow).** It recalculates the whole chat for every word, so a reply can take from a few seconds to a minute, depending on your computer.
 
@@ -65,29 +76,37 @@ c = Chat()
 print(c.say("hi there"))
 ```
 
-To flash it to a board, see the [repository](https://github.com/yixuanxu-ai/major).
+**If you write your own loop, add the calculator.** When the model has just written `<number> <sign> <number> =`, append the result yourself and let it continue. `next_id()` in `major/sample.py` does this.
+
+To put it on a board, see the [repository](https://github.com/yixuanxu-ai/major).
 
 **No install:** [chat on the website](https://yixuanxu-ai.github.io/major/).
 
 ## Results
 
-| Test | Major 1 |
-|---|---|
-| Remembers a fact after 1 to 9 other questions (60) | 52 |
-| Stays on topic (123 checks) | 32 |
-| Arithmetic (130) | 44 |
-| Facts never trained (31) | 4 |
-| ARC-Easy / ARC-Challenge / PIQA / HellaSwag, zero-shot | 36.2 / 23.0 / 57.2 / 28.8 |
+| Test | First Major 1 | **Major 1 Flash** |
+|---|---|---|
+| One-step maths, worded in new ways (155) | 14 | **142** |
+| Problems with several steps (40) | not run | 14 |
+| Facts it was taught, asked in new ways (225) | 10% | **78%** |
+| Facts it was never taught (45) | not run | 3 |
+| Short follow-ups, such as "What about Germany?" (39) | 7 | **32** |
+| Conversation checks (160) | 32% | **51%** |
+| Remembers a fact after 1 to 9 other questions (60) | 52 | 54 |
+| Says its own name, asked in different ways (30) | 21 | **27** |
 
-The benchmark row was measured on the checkpoint just before the released one.
+The maths scores for Flash are with the calculator on. Flash is an equal blend of two training runs, chosen because it did best on some of these tests, so its scores may be slightly flattering. The public benchmarks (ARC, PIQA, HellaSwag) were not repeated for Flash; the first Major 1 averaged 35.9, close to guessing.
 
 The tests are our own and small, so differences of a few points are noise. Every number and its caveats are in the [white paper](https://yixuanxu-ai.github.io/major/paper/).
 
 ## Limits
 
 - Often misses the point of a message and gives a stock reply.
-- Facts are unreliable: a 13 MB model trained on 1.6B tokens knows very little.
-- Not for code, and not reliable for maths beyond small sums.
+- It knows the facts it was taught and very little else, and it makes up the rest.
+- Maths works for one step at a time. Problems with several steps mostly fail.
+- If you never told it your name, it sometimes makes one up.
+- It gets worse in chats longer than its 512-token memory.
+- Not for code.
 - **It does not understand serious or distressing messages. Do not use it for support, safety or medical questions.**
 
 ## Training data

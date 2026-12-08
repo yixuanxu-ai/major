@@ -90,7 +90,7 @@ class Selector:
 class ChatApp:
     def __init__(self, api: Api | None, user: str, settings: dict, backend: str = "hosted", models=None):
         self.api, self.user, self.s = api, user, settings
-        self.models = models or [{"id": "major-1", "label": "Major 1", "desc": "Short, friendly chat. Runs on a microcontroller."}]
+        self.models = models or [{"id": "major-1", "label": "Major 1 Flash", "desc": "Quick, friendly chat and simple sums. Runs on a microcontroller."}]
         self.model_id = self.models[0]["id"]
         self.msgs: list[dict] = []                       # {role, text, meta}
         self.chat_id, self.created = new_chat_id(), int(time.time() * 1000)

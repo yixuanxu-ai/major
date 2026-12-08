@@ -38,17 +38,17 @@ IDLE_SECONDS = int(os.environ.get("MAJOR_IDLE_SECONDS", "1200"))
 MAX_QUEUE = 4
 
 MODEL_INFO = {  # id -> (file, label, description). Public models.
-    "major-1": ("major-1.cact", "Major 1", "Short, friendly chat. Runs on a microcontroller."),
+    "major-1": ("major-1.cact", "Major 1 Flash", "Quick, friendly chat and simple sums. Runs on a microcontroller."),
     # server only (too much memory for the chip: its cache is 1,024 tokens); the file is never in the public repo
     # experimental build, only for the accounts listed in RESTRICTED (it refuses a few ordinary requests: see EXPERIMENTS E16)
     "king-1-exp": ("king-1-exp.cact", "King 1 Exp", "Experimental: fixes shouted greetings and 'can you code?', but may refuse some ordinary requests. Invite only."),
     "major-1-think": ("major-1-think.cact", "Major 1 Think", "Plans before it answers, and can do a bit of math."),
-    "major-1-exp": ("major-1-exp.cact", "Major 1 Exp", "New test build: more facts and maths. May change at any time."),
+    "major-1-exp": ("major-1-exp.cact", "Major 1 Exp", "New test build: more facts, and a built-in calculator for sums. May change at any time."),
     "major-1-think-exp": ("major-1-think-exp.cact", "Major 1 Think Exp", "New test build: plans first, and uses a built-in calculator for sums. May change at any time."),
     "king-1-preview": ("king-1-preview.cact", "King 1 Preview", "Remembers much longer conversations. Preview, server only."),
 }
 PLANNED = {"major-1-think", "major-1-think-exp"}                      # models that write "Thinking: ... Answer: ..."; earlier plans are kept out of their context (recall)
-CALC = {"major-1-think", "major-1-think-exp"}                                          # models trained to write sums for the calculator (engine/include/nd_calc.h); it stays off for the others
+CALC = {"major-1", "major-1-think", "major-1-think-exp", "major-1-exp"}                                          # models trained to write sums for the calculator (engine/include/nd_calc.h); it stays off for the others
 _PLAN = re.compile(r"^\s*Thinking:.*?\bAnswer:\s*(.*)$", re.S)
 
 

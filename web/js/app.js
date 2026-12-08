@@ -147,22 +147,22 @@ function buildModelMenu() {
   }
   setModel(ui.models.some((x) => x.id === S.model) ? S.model : (ui.models[0] && ui.models[0].id));
 }
-/* Major 1 Think news: shown once to signed-in accounts (the server lists the model only for them). A new key shows it again to everyone who closed the last one. */
-const PROMO_KEY = "major_promo_think2";
+/* Major 1 Flash news: shown once to everyone, to guests after they accept the terms. A new key shows it to people who closed the last one. */
+const PROMO_KEY = "major_promo_flash1";
 const seenPromo = () => { try { return !!localStorage.getItem(PROMO_KEY); } catch { return false; } };
 function hidePromo() { $("promo").hidden = true; $("promoBack").hidden = true; try { localStorage.setItem(PROMO_KEY, "1"); } catch {} }
-const hasThink = () => ui.models.some((x) => x.id === "major-1-think");
+const hasFlash = () => ui.models.some((x) => x.id === "major-1");
 function showPromo() { $("promo").hidden = false; $("promoBack").hidden = false; }
 function maybePromo() {
-  $("newsField").hidden = !hasThink();                                  // Settings > Show popup
-  if (!hasThink() || seenPromo() || !$("promo").hidden) return;
-  setTimeout(() => { if (!seenPromo()) showPromo(); }, 600);
+  $("newsField").hidden = !hasFlash();                                  // Settings > Show popup
+  if (!hasFlash() || seenPromo() || !$("promo").hidden) return;
+  setTimeout(() => { if (!seenPromo() && $("terms").hidden) showPromo(); }, 600);
 }
 $("showPromo").addEventListener("click", () => { sheet(false); setTimeout(showPromo, 150); });
 $("promoX").addEventListener("click", hidePromo);
 $("promoBack").addEventListener("click", (e) => { if (!$("promo").hidden) hidePromo(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("promo").hidden) hidePromo(); });
-$("promoGo").addEventListener("click", () => { setModel("major-1-think"); toast("Model: Major 1 Think"); hidePromo(); });
+$("promoGo").addEventListener("click", () => { setModel("major-1"); toast("Model: Major 1 Flash"); hidePromo(); });
 
 function toggleMenu(open) {
   const m = $("modelMenu"); open = open ?? m.hidden;
@@ -409,7 +409,7 @@ function terms(force) {
   $("terms").hidden = $("termsBack").hidden = !show; $("app").inert = show;
   if (show) setTimeout(() => $("terms").focus({ preventScroll: true }), 30);
 }
-$("termsGo").addEventListener("click", () => { ui.agreed = true; try { localStorage.setItem(TERMS_KEY, "1"); } catch { /* remembered for this visit only */ } terms(); if (!mobile.matches) input.focus(); });
+$("termsGo").addEventListener("click", () => { ui.agreed = true; try { localStorage.setItem(TERMS_KEY, "1"); } catch { /* remembered for this visit only */ } terms(); if (!mobile.matches) input.focus(); maybePromo(); });
 
 /* Site style: only for the accounts that have the new look (js/theme.js) */
 function look(set) {

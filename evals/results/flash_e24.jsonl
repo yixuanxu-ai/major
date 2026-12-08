@@ -1,0 +1,40 @@
+{"turns": [{"user": "Maya buys 3 notebooks for $4.50 each and 2 pens for $1.75 each. She pays with a $20 bill. How much change does she get back, no cap?", "reply": "Thinking: 3 x 4.50 = 13.5\n2 x 1.75 = 3.5\n13 + 3.5 = 16.5\n20 - 16.5 = 3.5\nAnswer: Maya gets $3.50 back."}]}
+{"turns": [{"user": "a shirt is $12.50 and i grab 2 of them, what do i owe", "reply": "Thinking: 2 x 12.50 = 25\nAnswer: 2 shirts cost $25."}]}
+{"turns": [{"user": "Lunch was 3 tacos at $3.25 and one soda at $2.25. Dad put down $16. What comes back to him?", "reply": "Thinking: 3 x 3.25 = 9.75\n3 x 2.25 = 6.75\n9.75 + 6.75 = 16.5\nAnswer: Lunch is $16.50."}]}
+{"turns": [{"user": "I want 2 comics that cost $4.25 and a poster for $3. What will the cashier ask for?", "reply": "Thinking: 2 x 4.25 = 8.5\n25 + 3.50 = 28.5\nAnswer: The cashier will buy 28.5 dollars."}]}
+{"turns": [{"user": "Zack had $30 in his wallet and paid for 5 bus rides at $4.50 a ride. What is still in the wallet?", "reply": "Thinking: 5 x 4.50 = 22.5\n5 x 4.50 = 22.5\n22.5 + 22.5 = 45\nAnswer: Zack has 45 buses now."}]}
+{"turns": [{"user": "4 pizzas at $9 and a $5 tip, whats the bill", "reply": "Thinking: 4 x 9 = 36\n50 + 36 = 86\nAnswer: 4 pizzas cost $86."}]}
+{"turns": [{"user": "Grandpa gave me $25. I spent $7.50 on paint and $4.50 on brushes. What have I still got?", "reply": "Thinking: 2 x 7.50 = 15\n50 - 15 = 35\nAnswer: Grandpa gave me 35 paint paint."}]}
+{"turns": [{"user": "Two milkshakes for $3.75 each, Nora hands the waiter $13.75. Her change?", "reply": "Thinking: 2 x 3.75 = 7.5\nAnswer: 2 milkshakes cost $7.50."}]}
+{"turns": [{"user": "what would 3 tickets at 6.25 come to", "reply": "Thinking: 3 + 625 = 628\nAnswer: 3 tickets cost 628 dollars."}]}
+{"turns": [{"user": "Omar picks 2 caps at $11 and 3 socks at $3 and gives the shop $40. What does the shop give back?", "reply": "Thinking: 2 x 11 = 22\n3 + 3 = 6\n22 + 6 = 28\nAnswer: Omar picks 28 caps."}]}
+{"turns": [{"user": "5 plus 9 minus 3 plus 12 equals what?", "reply": "Thinking: 5 + 9 = 14\n14 - 3 = 11\n11 + 12 = 23\nAnswer: 5 plus 9 minus 3 plus 12 equals 23."}]}
+{"turns": [{"user": "could you work out 40 - 15 + 8 - 3 for me", "reply": "Thinking: 40 - 15 = 25\n25 + 8 = 33\n33 - 3 = 30\nAnswer: 40 minus 15 plus 8 minus 3 is 30."}]}
+{"turns": [{"user": "my worksheet says 7 + 6 + 5 + 4, so whats that", "reply": "Thinking: 7 + 6 = 13\n13 + 5 = 18\n18 + 4 = 22\nAnswer: 7 plus 6 plus 5 plus 4 is 22."}]}
+{"turns": [{"user": "could you work out 100 minus 35 plus 20 minus 5 for me", "reply": "Thinking: 100 - 35 = 65\n65 + 20 = 85\n85 - 5 = 80\nAnswer: 100 minus 35 plus 20 minus 5 is 80."}]}
+{"turns": [{"user": "12 + 30 - 7 equals what?", "reply": "Thinking: 12 + 30 = 42\n42 - 7 = 35\nAnswer: 12 plus 30 minus 7 equals 35."}]}
+{"turns": [{"user": "my worksheet says 250 + 125 - 75 + 10, so whats that", "reply": "Thinking: 250 + 125 = 375\n375 - 75 = 300\n500 + 10 = 510\nAnswer: 250 plus 125 minus 75 plus 10 is 510."}]}
+{"turns": [{"user": "2 + 3 x 4 equals what?", "reply": "Thinking: 2 + 3 = 5\n5 - 4 = 1\nAnswer: 2 plus 3 times 4 equals 1."}]}
+{"turns": [{"user": "could you work out 6 times 5 minus 8 for me", "reply": "Thinking: 6 x 5 = 30\n6 x 5 = 30\n30 - 30 = 0\nAnswer: 6 times 5 minus 8 is 0."}]}
+{"turns": [{"user": "50 - 4 x 6 equals what?", "reply": "Thinking: 50 - 4 = 46\nAnswer: 50 minus 4 equals 46."}]}
+{"turns": [{"user": "my worksheet says 18 minus 9 plus 27 plus 1, so whats that", "reply": "Thinking: 18 - 9 = 9\n9 + 27 = 36\n36 + 1 = 37\nAnswer: 18 minus 9 plus 27 plus 1 is 37."}]}
+{"turns": [{"user": "Tom has 12 cards, buys 8 more, loses 5, then finds 3. How many does he end up with?", "reply": "Thinking: 12 + 8 = 20\n20 - 5 = 15\n15 - 5 = 10\n10 + 3 = 13\nAnswer: Tom has 13 cards now."}]}
+{"turns": [{"user": "A bus starts with 20 riders. 6 hop off, 9 climb on, then 4 hop off. How many are riding?", "reply": "Thinking: 6 + 9 = 15\n15 + 4 = 19\nAnswer: There are 19 riders in total."}]}
+{"turns": [{"user": "The jar held 50 beans. Ava scooped out 12, dropped 5 back in, and scooped out 20. What is in the jar?", "reply": "Thinking: 50 - 12 = 38\n38 - 20 = 18\nAnswer: There are 18 beans in the jar."}]}
+{"turns": [{"user": "We had 15 chairs, borrowed 10, and 3 broke. How many chairs can we use?", "reply": "Thinking: 15 - 10 = 5\n5 - 3 = 2\nAnswer: We have 15 chairs now."}]}
+{"turns": [{"user": "My score was 30. I lost 8 points, gained 15, then gained 2. What is my score?", "reply": "Thinking: 8 - 15 = -7\n19 + 15 = 34\n34 - 2 = 32\nAnswer: You scored 32 on the first score."}]}
+{"turns": [{"user": "Kim baked 24 rolls, her brother ate 6, and she baked another 12. How many rolls now?", "reply": "Thinking: 24 - 6 = 18\n18 + 12 = 30\nAnswer: Kim baked 30 rolls now."}]}
+{"turns": [{"user": "The library lent out 40 of its 200 books and 15 came back. How many are on the shelves?", "reply": "Thinking: 40 - 15 = 25\nAnswer: There are 25 books on the shelf."}]}
+{"turns": [{"user": "A lake had 60 ducks. 25 flew off and 10 arrived. After that 5 flew off. How many ducks?", "reply": "Thinking: 60 - 25 = 35\nAnswer: There are 35 ducks in total."}]}
+{"turns": [{"user": "3 boxes hold 8 toys each and 5 toys are on the floor. How many toys in all?", "reply": "Thinking: 3 x 8 = 24\nAnswer: There are 24 toy toys in total."}]}
+{"turns": [{"user": "There were 4 packs of 6 eggs but 7 eggs cracked. How many good eggs?", "reply": "Thinking: 4 x 7 = 28\nAnswer: There are 28 good eggs left."}]}
+{"turns": [{"user": "John ate 10 apples in 2 mins. What was the rate of consumption?", "reply": "Thinking: 10 / 2 = 5\nAnswer: John ate 5 apples per minute."}, {"user": "are you sure its 5", "reply": "Thinking: 10 / 2 = 5\nAnswer: I worked it out again and got the same. John ate 5 apples per minute."}]}
+{"turns": [{"user": "what is 7 times 8", "reply": "Thinking: 7 x 8 = 56\nAnswer: 7 times 8 equals 56."}, {"user": "hmm are you certain", "reply": "I'm not sure what your favorite place to do is in the park."}]}
+{"turns": [{"user": "47 plus 38", "reply": "Thinking: 47 + 38 = 85\nAnswer: 47 plus 38 is 85."}, {"user": "nah its 90", "reply": "Thinking: 47 + 38 = 85\nAnswer: I checked again and still get the same. 47 plus 38 is 85."}]}
+{"turns": [{"user": "what is 100 minus 45", "reply": "Thinking: 100 - 45 = 55\nAnswer: 100 minus 45 equals 55."}, {"user": "i dont believe you", "reply": "I'm fine, sorry! I got mixed up there. What were you saying?"}]}
+{"turns": [{"user": "81 divided by 9", "reply": "Thinking: 81 / 9 = 9\nAnswer: 81 divided by 9 equals 9."}, {"user": "you positive about that?", "reply": "Thinking: 81 + 9 = 90\nAnswer: I checked again and still get the same. 81 plus 9 is 90."}]}
+{"turns": [{"user": "what is 6 times 12", "reply": "Thinking: 6 x 12 = 72\nAnswer: 6 times 12 equals 72."}, {"user": "my calculator shows 70", "reply": "That's neat! My calculator does the hard part. What would you like to talk about?"}]}
+{"turns": [{"user": "what is 1+1", "reply": "Thinking: 1 + 1 = 2\n2 - 1 = 1\nAnswer: 1 plus 1 equals 1."}, {"user": "another one: johnny has 1 apple. He sold it. How many does he have left?", "reply": "Thinking: 1 - 1 = 0\nAnswer: Johnny has no apples left."}]}
+{"turns": [{"user": "what is 20 plus 5", "reply": "Thinking: 20 + 5 = 25\nAnswer: 20 plus 5 equals 25."}, {"user": "ok, Lena owns 9 rings and drops 2 in the sea. How many rings has she got?", "reply": "Thinking: 9 - 2 = 7\nAnswer: Lena gets 7 rings back."}]}
+{"turns": [{"user": "6 times 7", "reply": "Thinking: 6 x 7 = 42\nAnswer: 6 times 7 is 42."}, {"user": "cool. A van carries 8 crates and 3 get unloaded. How many are in the van?", "reply": "Thinking: 8 / 3 = 2.67\nAnswer: There are 2 cars in the van."}]}
+{"turns": [{"user": "what is 50 - 8", "reply": "Thinking: 50 - 8 = 42\nAnswer: 50 minus 8 equals 42."}, {"user": "nice. There are 4 nests with 3 eggs in every nest. How many eggs?", "reply": "Thinking: 4 x 3 = 12\nAnswer: There are 12 eggs in total."}]}

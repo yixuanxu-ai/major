@@ -9,7 +9,8 @@
  *                   "EVT done tokens=N ms=M tok_s=X stack_free=B"
  *   /reset          new conversation
  *   /temp F /topp F /topk N /rep F /max N /seed N   sampling settings
- *   /calc 0|1       calculator for written sums: 1 for Major 1 Think, 0 for Major 1
+ *   /calc 0|1       calculator for written sums, on by default: Major 1 Flash and
+ *                   Major 1 Think need it, the first Major 1 needs 0
  *   /mem            heap and stack report
  *   /bench          time 8 forward steps
  */
@@ -168,6 +169,7 @@ void app_main(void)
     }
     if (nd_model_open(&s_model, blob, part->size) != 0) { printf("ERR model_open\n"); return; }
     nd_chat_default_params(&p);
+    p.calc = 1;
     if (nd_chat_init(&s_chat, &s_model, &p) != 0 || !s_model.tok_ready) {
         printf("ERR chat_init\n");
         return;

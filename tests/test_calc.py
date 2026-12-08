@@ -5,13 +5,13 @@ import random
 import subprocess
 from decimal import ROUND_HALF_UP, Decimal
 
-from major.sample import calc, uncomma
+from major.sample import calc, said, uncomma
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def test_calc(tmp_path):
-    (tmp_path / "c.c").write_text('#include "nd_calc.h"\nint run(const char *s, int n, char *r) { return nd_calc(s, (size_t)n, r, 32); }\nint unc(char *s, int n) { return (int)nd_calc_uncomma(s, (size_t)n); }\n')
+    (tmp_path / "c.c").write_text('#include "nd_calc.h"\nint run(const char *s, int n, char *r) { return nd_calc(s, (size_t)n, r, 32); }\nint unc(char *s, int n) { return (int)nd_calc_uncomma(s, (size_t)n); }\nint sd(const char *s, int n, const char *r) { return nd_calc_said(s, (size_t)n, r); }\n')
     subprocess.run(["cc", "-shared", "-fPIC", "-Wall", "-Werror", "-fsanitize=undefined", "-fno-sanitize-recover", "-I", f"{ROOT}/engine/include", str(tmp_path / "c.c"), "-o", str(tmp_path / "c.so")], check=True)
     lib = ctypes.CDLL(str(tmp_path / "c.so"))
 
@@ -50,3 +50,9 @@ def test_calc(tmp_path):
     for _ in range(60000):
         t = "".join(rng.choice("0123456789,,, a") for _ in range(rng.randint(0, 14)))
         assert u(t) == uncomma(t), (t, u(t), uncomma(t))
+
+    for t, r, want in (("5 + 6 = 11\nAnswer: 5 plus 6 is 11", " 11", 1), ("5 + 6 = 11\nAnswer: 5 plus 6 is 1", " 11", 0), ("10 / 10 = 1\nAnswer: 1", " 1", 0), ("3 + 8 = 11", " 11", 0), ("4 - 9 = -5\nAnswer: 4 minus 9 is -5", " -5", 1), ("7 / 2 = 3.5\nAnswer: 3.5", " 3.5", 0), ("16 - 15 = 1\nAnswer: 1", " 1", 0), ("2 x 12.50 = 25\nAnswer: 2 cost $25", " 25", 1), ("3 / 0 = undefined\nAnswer: 3", " undefined", 0)):
+        assert lib.sd(t.encode(), len(t), r.encode()) == want == said(t, r), (t, r, want, said(t, r))
+    for _ in range(60000):
+        t = "".join(rng.choice(["1", "2", "12", "1", ".", " ", "-", "=", "\nAnswer:", "a"]) for _ in range(rng.randint(0, 12))); r = " " + rng.choice(["", "-"]) + rng.choice(["1", "2", "12", "11", "1.2", "21"])
+        assert lib.sd(t.encode(), len(t), r.encode()) == said(t, r), (t, r, said(t, r))

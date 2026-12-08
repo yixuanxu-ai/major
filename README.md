@@ -4,14 +4,14 @@ Major is a 43M-parameter English chat model with the exact **Needle 2** architec
 hyper-connections, tied 8192-token embedding, 27 x 512), trained from random initialisation with quantisation-aware training. At 2 bits per weight
 the file is 13.2 MB, so it runs on an ESP32-S3: weights memory-mapped from flash, KV cache in PSRAM (7.65 MB of a 7.86 MB budget with the 512-token window).
 
-It is good at short friendly chat and weak at facts and arithmetic. Major 1 Think knows more facts and uses a small built-in calculator for sums (`engine/include/nd_calc.h`). Read **`docs/WHITEPAPER.md`** (also on the website at `/paper/`) for what it can and cannot do, with every number and its caveats.
+There are two models of the same size: **Major 1 Flash** (called Major 1 until 9 December 2026) answers straight away, and **Major 1 Think** writes a short plan first. Both are good at short friendly chat, know a limited set of facts, and use a small built-in calculator for sums (`engine/include/nd_calc.h`). Read **`docs/WHITEPAPER.md`** (also on the website at `/paper/`) for what it can and cannot do, with every number and its caveats.
 
 | | |
 |---|---|
 | Chat in a terminal | `pip install major-chat` then `major-chat` (account required), or `./install_tui.sh` from this checkout |
 | Website | landing page, chat with accounts, API docs, paper: `web/` (plain HTML/CSS/JS), served by `web/server.py` |
 | API | OpenAI-compatible `POST /api/v1/chat/completions`, `GET /api/v1/models` (docs at `/api/`) |
-| Model files | on Hugging Face: [Major 1](https://huggingface.co/theguywhosucks/major-1) and [Major 1 Think](https://huggingface.co/theguywhosucks/major-1-think) (13.2 MB each) |
+| Model files | on Hugging Face: [Major 1 Flash](https://huggingface.co/theguywhosucks/major-1) and [Major 1 Think](https://huggingface.co/theguywhosucks/major-1-think) (13.2 MB each) |
 | Notes and every experiment | `docs/NOTES.md`, `docs/EXPERIMENTS.md`; fixed prompts, tests and grades in `evals/` |
 
 ## Layout
@@ -170,7 +170,7 @@ port measured at 534 ms/token on this chip at 240 MHz. A 20-token prompt plus a
 (`nd_serve --threads 2`, one generation at a time). Run `python web/server.py` (127.0.0.1:8088). All URLs in the pages are relative, so it also works behind a reverse
 proxy under a path prefix (the prefix may be stripped). The server speaks plain HTTP: put it behind your own TLS and access control before exposing it.
 
-- **Models.** `major-1` (the chip model, 512-token window) and `major-1-think` (same size, writes a short plan before every reply and has the calculator on: `CALC` in web/server.py). It is served only to signed-in accounts, and the website shows it greyed out to guests (`ACCOUNT_ONLY` in web/server.py); API calls need the account's bearer token. `king-1-exp` is an experimental build listed in `RESTRICTED` (web/server.py): it is shown and served only to the accounts named there. Older ids (`major-v2` and so on) are accepted and mapped to `major-1`. Replies are capped at 320 tokens (default 256).
+- **Models.** `major-1` (Major 1 Flash; the id stays the same so that programs and saved chats keep working) and `major-1-think` (same size, writes a short plan before every reply). Both use the calculator (`CALC` in web/server.py). Major 1 Think is served only to signed-in accounts, and the website shows it greyed out to guests (`ACCOUNT_ONLY` in web/server.py); API calls need the account's bearer token. `king-1-exp` is an experimental build listed in `RESTRICTED` (web/server.py): it is shown and served only to the accounts named there. Older ids (`major-v2` and so on) are accepted and mapped to `major-1`. Replies are capped at 320 tokens (default 256).
 - **Accounts.** Sign up with a username and password (no email, no recovery). Chats sync to the account; guests keep chats in the browser. Accounts live in
   a SQLite file (`var/accounts.db`, git-ignored): scrypt password hashes, bearer tokens stored only as hashes, failed logins rate-limited, chats size-capped.
 - **The current link.** `web/config.json` holds the backend URL. The static site (`tools/build_site.py` builds `site/` for GitHub Pages; the workflow in `.github/workflows/pages.yml` stays dormant until

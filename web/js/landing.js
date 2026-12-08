@@ -138,13 +138,14 @@ for (const b of $$(".mag")) {
   requestAnimationFrame(frame);
 }
 
-/* ───────── demo: real replies from Major 1, typed and then streamed word by word ───────── */
+/* ───────── demo: real replies from Major 1 Flash, typed and then streamed word by word ───────── */
 {
   const body = $("#sayBody");
   const SCRIPT = [   // verbatim replies from the live model (temperature 0.3)
-    ["yo whats up", "Hey! What's on your mind?"],
-    ["Hi! What is your name?", "I'm Major. I'm a small language model, happy to chat. What's on your mind?"],
-    ["Can you suggest something to do on a rainy day?", "Sure! How about visiting a museum or an art gallery? It can be a relaxing activity."],
+    ["yo whats up", "Hi! I'm here. Want to talk about something?"],
+    ["Hi! What is your name?", "My name is Major. I'm a very small chat model."],
+    ["what is 763 plus 918", "763 plus 918 is 1681."],
+    ["tell me a joke", "Sure thing! Why don't skeletons fight each other? They don't have the guts."],
   ];
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   let started = false, n = 0;
