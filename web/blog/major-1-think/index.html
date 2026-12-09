@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<script>if (!location.pathname.endsWith('/')) location.replace(location.pathname + '/' + location.search + location.hash)</script>
+<title>Introducing Major 1 Think</title><meta name="theme-color" content="#000000"><meta name="description" content="The same tiny size, but it writes a short plan before every reply, and you can read it.">
+<meta property="og:title" content="Introducing Major 1 Think"><meta property="og:description" content="The same tiny size, but it writes a short plan before every reply, and you can read it."><meta property="og:url" content="https://yixuanxu-ai.github.io/major/blog/major-1-think/"><meta property="og:image" content="https://yixuanxu-ai.github.io/major/assets/blog/think.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml"><script src="../../js/theme.js"></script><link rel="stylesheet" href="../../css/landing.css"><link rel="stylesheet" href="../../css/paper.css"><link rel="stylesheet" href="../../css/blog.css"><link rel="stylesheet" href="../../css/soft.css"></head>
+<body>
+<header class="nav"><div class="wrap"><a href="../../" aria-label="Major"><img src="../../assets/logo/wordmark-major-white.svg" alt="Major"></a>
+<nav class="links"><a href="../../#specs">Specs</a><a href="../../#how">How it works</a><a href="../../api/">API</a><a href="../../paper/">Paper</a><a href="../../blog/" class="on">Blog</a><a class="btn" href="../../chat/">Open chat</a></nav></div></header>
+<main class="wrap paper article"><time datetime="2026-12-08">8 December 2026</time><h1>Introducing Major 1 Think</h1><img class="hero-img" src="../../assets/blog/think.jpg" alt="" width="1600" height="900">
+<p>Major 1 Think is a chat model that writes a short plan before it replies. It is the same size as Major 1, 13.2 MB, and you can open the plan to see where an answer came from.</p>
+<h2>Plan first, then answer</h2>
+<p>Before each reply, Think notes what you asked, anything from earlier in the chat that matters, and what it is going to say. Here it is after being told a name and then asked for a joke:</p>
+<pre><code>You    whats my name?
+
+Think  asks: they ask about whats my name
+       remember: my name is orla
+       key: Your name is Orla.
+
+       Your name is Orla.
+</code></pre>
+<p>The plan helps it find the right thing to say. It isn't deep reasoning, and a wrong plan gives a wrong answer.</p>
+<h2>What's new</h2>
+<p>This version knows more facts, follows short questions like "What about Germany?", and has a calculator. For a sum, Think writes the working, the calculator fills in the result, and Think says the answer.</p>
+<pre><code>You    what is 763 plus 918
+Think  763 + 918 = 1681
+       763 plus 918 is 1681.
+</code></pre>
+<h2>How it did</h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Think, first release</th>
+<th>Think, now</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One-step maths</td>
+<td>18 of 155</td>
+<td><strong>130 of 155</strong></td>
+</tr>
+<tr>
+<td>Facts it was taught, asked in new ways</td>
+<td>12%</td>
+<td><strong>80%</strong></td>
+</tr>
+<tr>
+<td>Short follow-up questions</td>
+<td>0 of 39</td>
+<td><strong>27 of 39</strong></td>
+</tr>
+<tr>
+<td>Remembering something you told it</td>
+<td>56 of 60</td>
+<td>58 of 60</td>
+</tr>
+<tr>
+<td>Conversation checks</td>
+<td><strong>51%</strong></td>
+<td>47%</td>
+</tr>
+</tbody>
+</table></div>
+<p>Conversation slipped a little while the rest went up. These are our own small tests, so a gap of a few points means little.</p>
+<p>On public benchmarks (ARC, PIQA and HellaSwag) it averages 36.1. The first Major 1 got 35.9 and GPT-2 got 39.0. All three are close to guessing.</p>
+<h2>What it still gets wrong</h2>
+<ul>
+<li><strong>Problems with several steps.</strong> It solved 2 of 40, and it misreads prices with cents.</li>
+<li><strong>"Are you sure?"</strong> Asking this after a sum can set off a wrong one.</li>
+<li><strong>Facts it was never taught.</strong> It got 3 of 45, and it makes up the rest.</li>
+<li><strong>Speed.</strong> Writing a plan makes every reply a bit slower.</li>
+</ul>
+<p>It doesn't understand serious or distressing messages, so please don't use it for support, safety or medical questions.</p>
+<h2>Try it</h2>
+<p><a href="../../chat/">Open the chat</a>, sign in with a free account and pick Major 1 Think from the model menu. You can also <a href="https://huggingface.co/theguywhosucks/major-1-think">download it from Hugging Face</a>, or read the <a href="../../paper/">white paper</a> for every number.</p></main>
+<div class="wrap"><footer><span>Major is an AI and can make mistakes.</span><a href="../../blog/">Blog</a></footer></div>
+</body></html>

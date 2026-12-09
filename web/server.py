@@ -577,6 +577,20 @@ async def paper_page():
     return FileResponse(os.path.join(HERE, "paper.html"), headers={"Cache-Control": "no-cache"})
 
 
+@app.get("/blog")
+@app.get("/blog/")
+@app.get("/blog/{post}")
+@app.get("/blog/{post}/")
+async def blog_page(post: str = ""):               # built by tools/build_blog.py; only names that exist there are served
+    root = os.path.join(HERE, "blog")
+    if post and post not in (os.listdir(root) if os.path.isdir(root) else []):
+        raise HTTPException(404, "no such post")
+    f = os.path.join(root, post, "index.html")
+    if not os.path.isfile(f):
+        raise HTTPException(404, "no such post")
+    return FileResponse(f, headers={"Cache-Control": "no-cache"})
+
+
 @app.get("/")
 async def index():                                 # landing page
     return FileResponse(os.path.join(HERE, "index.html"), headers={"Cache-Control": "no-cache"})

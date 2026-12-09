@@ -1,0 +1,21 @@
+/* the blog: a list of posts, and the post pages (which also use paper.css) */
+.blog{padding-top:56px;padding-bottom:72px}
+.blog h1{font-size:clamp(34px,5vw,52px);line-height:1.08;letter-spacing:-.03em;font-weight:600;margin:0 0 36px}
+.posts{display:grid;grid-template-columns:1fr 1fr;gap:48px 28px}
+.post{display:block}
+.post img,.hero-img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border:1px solid var(--line);border-radius:3px}
+.post img{transition:opacity .2s}.post:hover img{opacity:.85}
+.blog time,.article time{display:block;font:12px var(--mono);color:var(--mute)}
+.post time{margin:18px 0 8px}
+.post h2{font-size:24px;line-height:1.2;letter-spacing:-.02em;font-weight:600;margin:0 0 8px;max-width:none}
+.post:hover h2{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.post p{margin:0;color:var(--ink2);font-size:16px;line-height:1.6}
+.post:focus-visible{outline:2px solid #fff;outline-offset:6px}
+.article time{margin-bottom:14px}.article .hero-img{margin:28px 0 36px}
+.article h2{border-top:0;padding-top:0;margin-top:44px}
+.article pre{background:var(--s1);border:1px solid var(--line);border-radius:3px;padding:16px 18px;margin:0 0 22px;overflow-x:auto}
+.article pre code{background:none;border:0;padding:0;font:13.5px/1.7 var(--mono);white-space:pre-wrap;color:var(--ink)}
+.article .tbl{overflow-x:auto}
+footer a:hover{color:#fff}
+html.soft .post img{border-radius:var(--r-lg)}html.soft .blog time,html.soft .article time{font:13px var(--sans)}
+@media(max-width:760px){.posts{grid-template-columns:1fr;gap:40px}.blog,.article{padding-top:36px}.article th,.article td{padding:10px 8px 10px 0}}

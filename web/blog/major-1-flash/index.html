@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<script>if (!location.pathname.endsWith('/')) location.replace(location.pathname + '/' + location.search + location.hash)</script>
+<title>Introducing Major 1 Flash</title><meta name="theme-color" content="#000000"><meta name="description" content="The new Major 1. It answers straight away, knows more facts and uses a calculator for sums.">
+<meta property="og:title" content="Introducing Major 1 Flash"><meta property="og:description" content="The new Major 1. It answers straight away, knows more facts and uses a calculator for sums."><meta property="og:url" content="https://yixuanxu-ai.github.io/major/blog/major-1-flash/"><meta property="og:image" content="https://yixuanxu-ai.github.io/major/assets/blog/flash.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml"><script src="../../js/theme.js"></script><link rel="stylesheet" href="../../css/landing.css"><link rel="stylesheet" href="../../css/paper.css"><link rel="stylesheet" href="../../css/blog.css"><link rel="stylesheet" href="../../css/soft.css"></head>
+<body>
+<header class="nav"><div class="wrap"><a href="../../" aria-label="Major"><img src="../../assets/logo/wordmark-major-white.svg" alt="Major"></a>
+<nav class="links"><a href="../../#specs">Specs</a><a href="../../#how">How it works</a><a href="../../api/">API</a><a href="../../paper/">Paper</a><a href="../../blog/" class="on">Blog</a><a class="btn" href="../../chat/">Open chat</a></nav></div></header>
+<main class="wrap paper article"><time datetime="2026-12-09">9 December 2026</time><h1>Introducing Major 1 Flash</h1><img class="hero-img" src="../../assets/blog/flash.jpg" alt="" width="1600" height="900">
+<p>Major 1 Flash is the new version of Major 1, our tiny chat model. The whole thing is 13.2 MB, about the size of a few photos, and it answers straight away without writing a plan first.</p>
+<p>It replaces the first Major 1 on the website today, and the weights are free to download.</p>
+<h2>What's new</h2>
+<p><strong>It can do sums.</strong> The first Major 1 guessed at maths and was nearly always wrong. Flash writes the sum, a small calculator fills in the result, and Flash says the answer.</p>
+<pre><code>You    Nora had 12 pens and lost 4. How many are left?
+Flash  12 - 4 = 8
+       Nora has 8 pens left.
+</code></pre>
+<p><strong>It keeps up with short questions.</strong> You don't have to repeat yourself.</p>
+<pre><code>You    What is the capital of China?
+Flash  The capital of China is Beijing.
+You    What about Germany?
+Flash  The capital of Germany is Berlin.
+</code></pre>
+<p><strong>It knows more everyday facts</strong>, and it says its own name more reliably.</p>
+<h2>How it did</h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Test</th>
+<th>First Major 1</th>
+<th>Major 1 Flash</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One-step maths</td>
+<td>14 of 155</td>
+<td><strong>142 of 155</strong></td>
+</tr>
+<tr>
+<td>Facts it was taught, asked in new ways</td>
+<td>10%</td>
+<td><strong>78%</strong></td>
+</tr>
+<tr>
+<td>Short follow-up questions</td>
+<td>7 of 39</td>
+<td><strong>32 of 39</strong></td>
+</tr>
+<tr>
+<td>Conversation checks</td>
+<td>32%</td>
+<td><strong>51%</strong></td>
+</tr>
+<tr>
+<td>Remembering something you told it</td>
+<td>52 of 60</td>
+<td>54 of 60</td>
+</tr>
+<tr>
+<td>Saying its own name</td>
+<td>21 of 30</td>
+<td><strong>27 of 30</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>These are our own small tests, so a gap of a few points means little. Flash is a blend of two training runs, picked partly because it did well on some of these tests, so its scores may be slightly flattering.</p>
+<h2>What it still gets wrong</h2>
+<ul>
+<li><strong>Problems with several steps.</strong> It solved 14 of 40.</li>
+<li><strong>Facts it was never taught.</strong> It got 3 of 45, and it makes things up instead of saying it doesn't know.</li>
+<li><strong>Long chats.</strong> It remembers about 512 tokens, a few hundred words, and gets worse after that.</li>
+<li><strong>The point of your message.</strong> It sometimes misses it and gives a stock reply.</li>
+</ul>
+<p>It doesn't understand serious or distressing messages, so please don't use it for support, safety or medical questions.</p>
+<h2>Try it</h2>
+<p><a href="../../chat/">Chat with Major 1 Flash</a> on the website, no account needed. You can also <a href="https://huggingface.co/theguywhosucks/major-1-flash">download it from Hugging Face</a>, or read the <a href="../../paper/">white paper</a> for every number.</p></main>
+<div class="wrap"><footer><span>Major is an AI and can make mistakes.</span><a href="../../blog/">Blog</a></footer></div>
+</body></html>
