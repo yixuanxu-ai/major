@@ -13,6 +13,12 @@ export async function init() {
 }
 export const backend = () => BASE || location.origin + location.pathname.replace(/chat\/?$/, "");
 
+// fetch, with a readable message when the server can't be reached. Browsers block this site from a backend on the visitor's own private network (a device on the same Tailscale), and only say "NetworkError".
+const direct = () => (BASE ? " Try again, or open it directly: " + BASE + "chat/" : " Check your connection and try again.");
+async function reach(url, opt) {
+  try { return await fetch(url, opt); } catch (e) { if (e.name === "AbortError") throw e; throw new Error("Can't reach Major." + direct()); }
+}
+
 /* ───── account session (a bearer token kept in this browser) ───── */
 export const token = () => localStorage.getItem(TOKEN_KEY) || "";
 export const user = () => localStorage.getItem(USER_KEY) || "";
@@ -20,7 +26,7 @@ function setSession(t, u) { if (t) { localStorage.setItem(TOKEN_KEY, t); localSt
 async function call(method, path, body) {
   const h = { "Content-Type": "application/json" };
   if (token()) h.Authorization = "Bearer " + token();
-  const r = await fetch(BASE + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), cache: "no-store" });
+  const r = await reach(BASE + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), cache: "no-store" });
   let data = {}; try { data = await r.json(); } catch { /* empty body */ }
   if (!r.ok) { const e = new Error(data.detail || ("Request failed (" + r.status + ")")); e.status = r.status; throw e; }
   return data;
@@ -39,12 +45,12 @@ export const deleteAllChats = () => call("DELETE", "api/chats");
 export async function models() {
   const h = {};
   if (token()) h.Authorization = "Bearer " + token();                    // restricted models are listed only for the accounts allowed to use them
-  const r = await fetch(BASE + "api/models", { headers: h, cache: "no-store" });
+  const r = await reach(BASE + "api/models", { headers: h, cache: "no-store" });
   if (!r.ok) throw new Error("models " + r.status);
   return r.json();
 }
 export async function health() {
-  const r = await fetch(BASE + "api/health", { cache: "no-store" });
+  const r = await reach(BASE + "api/health", { cache: "no-store" });
   if (!r.ok) throw new Error("health " + r.status);
   return r.json();
 }
@@ -53,13 +59,14 @@ export async function health() {
 export async function stream(body, on, signal) {
   const h = { "Content-Type": "application/json" };
   if (token()) h.Authorization = "Bearer " + token();
-  const r = await fetch(BASE + "api/chat", { method: "POST", headers: h, body: JSON.stringify(body), signal });
+  const r = await reach(BASE + "api/chat", { method: "POST", headers: h, body: JSON.stringify(body), signal });
   if (!r.ok) throw new Error(r.status === 429 ? "The model is busy, try again in a moment." : "Request failed (" + r.status + ")");
   const reader = r.body.getReader();
   const dec = new TextDecoder();
   let buf = "";
   for (;;) {
-    const { value, done } = await reader.read();
+    let value, done;
+    try { ({ value, done } = await reader.read()); } catch (e) { if (e.name === "AbortError") throw e; throw new Error("The connection dropped. Try again."); }
     if (done) break;
     buf += dec.decode(value, { stream: true });
     let i;

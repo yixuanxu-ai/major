@@ -315,7 +315,7 @@ async function send(raw) {
   }
   ui.ctrl = null; think.remove(); caret.remove(); bot.t.classList.remove("live");
   acc = acc.trim();
-  if (errMsg && !acc) { body.innerHTML = ""; const m = el("span", "err"); m.textContent = errMsg; body.append(m); }
+  if (errMsg && !acc) { body.innerHTML = ""; const m = el("span", "err"), u = /https:\/\/\S+$/.exec(errMsg); m.textContent = u ? errMsg.slice(0, u.index) : errMsg; if (u) { const l = el("a"); l.href = l.textContent = u[0]; l.style.textDecoration = "underline"; m.append(l); } body.append(m); }
   else if (!acc) body.textContent = stopped ? "(stopped)" : "(no reply)";
   else body.replaceChildren(renderReply(acc, null, (body._st = body._st || {})));
 
