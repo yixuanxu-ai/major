@@ -16,7 +16,7 @@ tags: [chat, tiny, esp32, microcontroller, 2-bit]
 
 A chat model small enough for a microcontroller. It answers straight away, knows some everyday facts, and uses a small calculator for sums. [Major 1 Think](https://huggingface.co/theguywhosucks/major-1-think) is the same size and writes a short plan before every reply.
 
-**9 December 2026: Major 1 is now Major 1 Flash**, with new weights. The first Major 1 is in this repository's [history](https://huggingface.co/theguywhosucks/major-1/commits/main).
+**9 December 2026: Major 1 is now Major 1 Flash**, with new weights. The first Major 1 is in this repository's [history](https://huggingface.co/theguywhosucks/major-1-flash/commits/main).
 
 For a sum it writes the working, the program running it fills in the result, and it says the answer:
 
@@ -50,7 +50,7 @@ Answer: 763 plus 918 is 1681.
 
 ```bash
 pip install huggingface_hub
-hf download theguywhosucks/major-1 major-1-flash.cact --local-dir .
+hf download theguywhosucks/major-1-flash major-1-flash.cact --local-dir .
 git clone https://github.com/yixuanxu-ai/major
 cd major
 cmake -S host -B build/host -DCMAKE_BUILD_TYPE=Release && cmake --build build/host -j
@@ -63,8 +63,8 @@ cmake -S host -B build/host -DCMAKE_BUILD_TYPE=Release && cmake --build build/ho
 
 ```bash
 pip install torch numpy sentencepiece huggingface_hub
-hf download theguywhosucks/major-1 --local-dir major-1 --exclude "*.gguf"
-cd major-1
+hf download theguywhosucks/major-1-flash --local-dir major-1-flash --exclude "*.gguf"
+cd major-1-flash
 python chat.py
 ```
 

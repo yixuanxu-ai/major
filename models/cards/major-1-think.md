@@ -14,7 +14,7 @@ tags: [chat, tiny, esp32, microcontroller, 2-bit]
 
 # Major 1 Think
 
-[Major 1](https://huggingface.co/theguywhosucks/major-1) (now Major 1 Flash), tuned to write a short plan before every reply. It is the same size, it stays on topic more often, and it can do a bit of maths.
+[Major 1](https://huggingface.co/theguywhosucks/major-1-flash) (now Major 1 Flash), tuned to write a short plan before every reply. It is the same size, it stays on topic more often, and it can do a bit of maths.
 
 **Updated 8 December 2026:** more facts, short follow-up questions, and a calculator for sums. The first release is in this repository's [history](https://huggingface.co/theguywhosucks/major-1-think/commits/main).
 

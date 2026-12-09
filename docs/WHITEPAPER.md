@@ -252,4 +252,4 @@ Major 1 Flash cost US$0.22 more, on 9 December.
 
 ## Reproducing
 
-`docs/NOTES.md` (sources and choices), `docs/EXPERIMENTS.md` (every run), `evals/` (prompts, tests, grades, replies), `tools/` (data builders, tests, benchmark and chart scripts). The weights are on Hugging Face: [Major 1](https://huggingface.co/theguywhosucks/major-1) and [Major 1 Think](https://huggingface.co/theguywhosucks/major-1-think). They also come as GGUF, which no released llama.cpp or Ollama can run, because neither supports the architecture.
+`docs/NOTES.md` (sources and choices), `docs/EXPERIMENTS.md` (every run), `evals/` (prompts, tests, grades, replies), `tools/` (data builders, tests, benchmark and chart scripts). The weights are on Hugging Face: [Major 1 Flash](https://huggingface.co/theguywhosucks/major-1-flash) and [Major 1 Think](https://huggingface.co/theguywhosucks/major-1-think). They also come as GGUF, which no released llama.cpp or Ollama can run, because neither supports the architecture.

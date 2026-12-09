@@ -11,7 +11,7 @@ There are two models of the same size: **Major 1 Flash** (called Major 1 until 9
 | Chat in a terminal | `pip install major-chat` then `major-chat` (account required), or `./install_tui.sh` from this checkout |
 | Website | landing page, chat with accounts, API docs, paper: `web/` (plain HTML/CSS/JS), served by `web/server.py` |
 | API | OpenAI-compatible `POST /api/v1/chat/completions`, `GET /api/v1/models` (docs at `/api/`) |
-| Model files | on Hugging Face: [Major 1 Flash](https://huggingface.co/theguywhosucks/major-1) and [Major 1 Think](https://huggingface.co/theguywhosucks/major-1-think) (13.2 MB each) |
+| Model files | on Hugging Face: [Major 1 Flash](https://huggingface.co/theguywhosucks/major-1-flash) and [Major 1 Think](https://huggingface.co/theguywhosucks/major-1-think) (13.2 MB each) |
 | Notes and every experiment | `docs/NOTES.md`, `docs/EXPERIMENTS.md`; fixed prompts, tests and grades in `evals/` |
 
 ## Layout
