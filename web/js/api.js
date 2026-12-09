@@ -14,9 +14,9 @@ export async function init() {
 export const backend = () => BASE || location.origin + location.pathname.replace(/chat\/?$/, "");
 
 // fetch, with a readable message when the server can't be reached. Browsers block this site from a backend on the visitor's own private network (a device on the same Tailscale), and only say "NetworkError".
-const direct = () => (BASE ? " Try again, or open it directly: " + BASE + "chat/" : " Check your connection and try again.");
+const FAILED = "Something went wrong. It's either an error on our servers or your device.";
 async function reach(url, opt) {
-  try { return await fetch(url, opt); } catch (e) { if (e.name === "AbortError") throw e; throw new Error("Can't reach Major." + direct()); }
+  try { return await fetch(url, opt); } catch (e) { if (e.name === "AbortError") throw e; throw new Error(FAILED); }
 }
 
 /* ───── account session (a bearer token kept in this browser) ───── */
@@ -60,13 +60,13 @@ export async function stream(body, on, signal) {
   const h = { "Content-Type": "application/json" };
   if (token()) h.Authorization = "Bearer " + token();
   const r = await reach(BASE + "api/chat", { method: "POST", headers: h, body: JSON.stringify(body), signal });
-  if (!r.ok) throw new Error(r.status === 429 ? "The model is busy, try again in a moment." : "Request failed (" + r.status + ")");
+  if (!r.ok) throw new Error(r.status === 429 ? "The model is busy, try again in a moment." : r.status >= 500 ? FAILED : "Request failed (" + r.status + ")");
   const reader = r.body.getReader();
   const dec = new TextDecoder();
   let buf = "";
   for (;;) {
     let value, done;
-    try { ({ value, done } = await reader.read()); } catch (e) { if (e.name === "AbortError") throw e; throw new Error("The connection dropped. Try again."); }
+    try { ({ value, done } = await reader.read()); } catch (e) { if (e.name === "AbortError") throw e; throw new Error(FAILED); }
     if (done) break;
     buf += dec.decode(value, { stream: true });
     let i;

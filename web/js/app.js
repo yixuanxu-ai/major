@@ -276,7 +276,7 @@ function stopGeneration() { if (ui.ctrl) ui.ctrl.abort(); }
 async function send(raw) {
   if (ui.busy) return;
   const text = (raw ?? $("input").value).trim();
-  if (!text || !ui.models.length) return;
+  if (!text) return;
   let chat = current();
   if (!chat) { chat = store.newChat(MODEL); ui.chat = chat.id; $("thread").innerHTML = ""; }
   else if (!chat.turns.length) $("thread").innerHTML = "";
@@ -287,7 +287,8 @@ async function send(raw) {
   const th = $("thread");
   th.querySelectorAll(".turn.last").forEach((n) => n.classList.remove("last"));
   th.querySelectorAll('.act[aria-label="Regenerate reply"]').forEach((b) => b.remove());
-  th.append(userTurn(text));
+  th.querySelectorAll(".fail button").forEach((b) => b.remove());          // an older failed message can no longer be retried in place
+  const mine = userTurn(text); th.append(mine);
   const bot = turnEl("bot"); const body = el("div", "body"); const meta = el("div", "meta");
   const think = el("div", "think", "<span>thinking</span>");
   body.append(think); bot.m.append(body, meta); th.append(bot.t); bot.t.classList.add("live");
@@ -296,9 +297,10 @@ async function send(raw) {
   const caret = el("span", "caret");
   let acc = "", stats = null, errMsg = "", stopped = false, started = false;
   ui.ctrl = new AbortController();
-  const payload = { chat_id: chat.id, model: MODEL, temp: S.settings.temp, max_new: S.settings.max_new,
-    history: chat.turns.map((t) => [t.u, t.a]), message: text };
   try {
+    if (!ui.models.length) await connect();             // the page opened without a connection
+    const payload = { chat_id: chat.id, model: MODEL, temp: S.settings.temp, max_new: S.settings.max_new,
+      history: chat.turns.map((t) => [t.u, t.a]), message: text };
     await api.stream(payload, (ev) => {
       if (ev.queued) think.querySelector("span").textContent = "waiting for another chat";
       else if (ev.start) think.querySelector("span").textContent = ev.restored ? "restoring context" : "thinking";
@@ -315,9 +317,14 @@ async function send(raw) {
   }
   ui.ctrl = null; think.remove(); caret.remove(); bot.t.classList.remove("live");
   acc = acc.trim();
-  if (errMsg && !acc) { body.innerHTML = ""; const m = el("span", "err"), u = /https:\/\/\S+$/.exec(errMsg); m.textContent = u ? errMsg.slice(0, u.index) : errMsg; if (u) { const l = el("a"); l.href = l.textContent = u[0]; l.style.textDecoration = "underline"; m.append(l); } body.append(m); }
+  if (errMsg && !acc) body.innerHTML = "";
   else if (!acc) body.textContent = stopped ? "(stopped)" : "(no reply)";
   else body.replaceChildren(renderReply(acc, null, (body._st = body._st || {})));
+  if (errMsg) {                                         // say so, and offer the same message again
+    const box = el("div", "fail"), m = el("span", "err"), b = el("button", "ghost"); m.textContent = errMsg; b.type = "button"; b.textContent = "Retry";
+    b.addEventListener("click", () => { if (ui.busy) return; mine.remove(); bot.t.remove(); send(text); });
+    box.append(m, b); body.append(box);
+  }
 
   if (acc && !errMsg) {
     const m = { ...(stats || { stopped: true }) };
@@ -375,6 +382,11 @@ $("clearAll").addEventListener("click", async () => {
 
 async function loadModels() {
   const m = await api.models(); ui.models = m.models; ui.locked = m.locked || []; buildModelMenu(); maybePromo();
+}
+async function connect() {
+  await loadModels();
+  if (api.token()) { try { const m = await api.me(); ui.user = m.user; ui.avatar = m.avatar || ""; } catch { ui.user = ""; } }
+  renderAcct(); renderChats(); syncFromServer();
 }
 /* ───────── account: sign in, sync ───────── */
 const toDoc = (c) => ({ id: c.id, title: c.title, model: MODEL, created: c.created || c.updated, updated: c.updated,
@@ -516,9 +528,7 @@ $("scrim").addEventListener("click", () => setSide(false));
   renderThread();
   try {
     await api.init();
-    await loadModels();
-    if (api.token()) { try { const m = await api.me(); ui.user = m.user; ui.avatar = m.avatar || ""; } catch { ui.user = ""; } }
-    renderAcct(); renderChats(); syncFromServer();
+    await connect();
   } catch { toast("Could not reach the model server."); renderAcct(); }
   ping(); setInterval(ping, 15000);
   if (!mobile.matches) input.focus();                 // no autofocus on phones (keyboard + scroll jump)

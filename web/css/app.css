@@ -133,6 +133,7 @@ html[data-side="closed"] #sideOpen{opacity:1;width:34px;margin-right:0;pointer-e
 .act:hover{color:#fff;background:var(--s3)}.act:active{transform:scale(.88)}.act svg{width:15px;height:15px}
 .act.done{color:var(--ok)}
 .err{color:var(--bad)}
+.fail{display:flex;flex-direction:column;align-items:flex-start;gap:12px}*+.fail{margin-top:12px}
 .queued{color:var(--mute);font:12px var(--mono)}
 
 /* the thinking indicator: the two pieces of the Major mark take turns */
